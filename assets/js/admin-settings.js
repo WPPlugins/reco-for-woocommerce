@@ -57,6 +57,37 @@ jQuery(document).ready(function($){
     $('#mosp_product_grouping_method').on('change', toggleGroupingMetaRow);
     toggleGroupingMetaRow(); // Initialize on page load
 
+    // --- Test Connection Button ---
+    $('#reco-test-connection-btn').on('click', function(e){
+        e.preventDefault();
+        const apiKey = $('#mosp_api_key').val().trim();
+        const storeId = $('#mosp_store_id').val().trim();
+        const $result = $('#reco-test-connection-result');
+
+        if (!apiKey || !storeId) {
+            $result.text(recoAdminSettings.missingConfigText).css({ color: '#d63638' });
+            return;
+        }
+
+        $result.text(recoAdminSettings.testingConnectionText + ' …').css({ color: '#2271b1' });
+
+        $.post(ajaxurl, {
+            action: 'reco_test_connection',
+            nonce: recoAdminSettings.testConnectionNonce,
+            apiKey: apiKey,
+            storeId: storeId
+        }).done(function(response){
+            if (response && response.success) {
+                $result.text(recoAdminSettings.connectionSuccessText).css({ color: '#2c9b2c' });
+            } else {
+                const msg = response && response.data ? response.data : recoAdminSettings.connectionFailedText;
+                $result.text(msg).css({ color: '#d63638' });
+            }
+        }).fail(function(){
+            $result.text(recoAdminSettings.connectionFailedText).css({ color: '#d63638' });
+        });
+    });
+
 
     // Reviews Management functionality
     let reviewsCurrentPage = 1;

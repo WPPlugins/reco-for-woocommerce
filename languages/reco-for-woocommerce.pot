@@ -45,6 +45,10 @@ msgstr ""
 msgid "Store logo is required."
 msgstr ""
 
+#: includes/settings-page.php
+msgid "Store logo not set. Required for product reviews."
+msgstr ""
+
 msgid "Appearance - Widget Settings"
 msgstr ""
 

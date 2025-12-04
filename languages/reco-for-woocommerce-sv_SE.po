@@ -53,6 +53,10 @@ msgstr "Varumärke krävs. Vänligen välj ett varumärkesattribut eller ange et
 msgid "Store logo is required."
 msgstr "Butikslogotyp krävs."
 
+# New non-blocking warning when no logo is set
+msgid "Store logo not set. Required for product reviews."
+msgstr "Butikslogotyp ej satt. Krävs för produktomdömen"
+
 msgid "Appearance - Widget Settings"
 msgstr "Utseende - Widget-inställningar"
 

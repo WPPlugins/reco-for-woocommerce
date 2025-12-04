@@ -103,8 +103,14 @@ function mosp_validate_store_id($input)
 function mosp_validate_store_logo($input)
 {
     if (empty($input)) {
-        add_settings_error('mosp_store_logo', 'missing_store_logo', __('Store logo is required.', 'reco-for-woocommerce'), 'error');
-        return get_option('mosp_store_logo');
+        // Not required: show non-blocking warning (now translatable)
+        add_settings_error(
+            'mosp_store_logo',
+            'missing_store_logo',
+            __('Store logo not set. Required for product reviews.', 'reco-for-woocommerce'),
+            'warning'
+        );
+        return '';
     }
     return esc_url_raw($input);
 }
@@ -177,11 +183,17 @@ function mosp_options_page()
                 <table class="form-table">
                     <tr>
                         <th scope="row"><label for="mosp_api_key"><?php esc_html_e('API Key', 'reco-for-woocommerce'); ?></label></th>
-                        <td><input type="text" name="mosp_api_key" value="<?php echo esc_attr(get_option('mosp_api_key')); ?>" size="40"/></td>
+                        <td>
+                            <input type="text" id="mosp_api_key" name="mosp_api_key" value="<?php echo esc_attr(get_option('mosp_api_key')); ?>" size="40"/>
+                            <button type="button" class="button" id="reco-test-connection-btn" style="margin-left:8px;">
+                                <?php esc_html_e('Test connection', 'reco-for-woocommerce'); ?>
+                            </button>
+                            <span id="reco-test-connection-result" style="margin-left:8px;"></span>
+                        </td>
                     </tr>
                     <tr>
                         <th scope="row"><label for="mosp_store_id"><?php esc_html_e('Store ID', 'reco-for-woocommerce'); ?></label></th>
-                        <td><input type="text" name="mosp_store_id" value="<?php echo esc_attr(get_option('mosp_store_id')); ?>" size="40"/></td>
+                        <td><input type="text" id="mosp_store_id" name="mosp_store_id" value="<?php echo esc_attr(get_option('mosp_store_id')); ?>" size="40"/></td>
                     </tr>
                     <tr>
                         <th scope="row"><label for="mosp_gtin_meta_key"><?php esc_html_e('GTIN Attribute', 'reco-for-woocommerce'); ?></label></th>
@@ -471,4 +483,64 @@ function reco_handle_toggle_visibility_ajax() {
     } else {
         wp_send_json_success();
     }
+}
+
+// --- Test Connection AJAX ---
+add_action('wp_ajax_reco_test_connection', 'reco_handle_test_connection_ajax');
+
+function reco_handle_test_connection_ajax() {
+    // Nonce check
+    if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'reco_test_connection')) {
+        wp_send_json_error(__('Security check failed', 'reco-for-woocommerce'));
+    }
+
+    // Capability check
+    if (!current_user_can('manage_options')) {
+        wp_send_json_error(__('Insufficient permissions', 'reco-for-woocommerce'));
+    }
+
+    $api_key  = isset($_POST['apiKey']) ? sanitize_text_field(wp_unslash($_POST['apiKey'])) : '';
+    $store_id = isset($_POST['storeId']) ? sanitize_text_field(wp_unslash($_POST['storeId'])) : '';
+
+    if ($api_key === '' || $store_id === '') {
+        wp_send_json_error(__('Please enter both API Key and Store ID.', 'reco-for-woocommerce'));
+    }
+
+    $base_url = apply_filters('reco_api_base_url', 'https://api.reco.se');
+    $base_url = rtrim(esc_url_raw($base_url), '/');
+
+    $store_part = rawurlencode($store_id);
+    $api_key_q  = urlencode($api_key);
+    $url = $base_url . '/v1/product-review/store/' . $store_part . '/reviews/search?apiKey=' . $api_key_q . '&limit=0';
+
+    $args = [
+        'timeout' => 10,
+        'headers' => [
+            'Accept' => 'application/json',
+        ],
+    ];
+
+    $response = wp_remote_get($url, $args);
+    if (is_wp_error($response)) {
+        wp_send_json_error(__('Error: Could not connect to server.', 'reco-for-woocommerce'));
+    }
+
+    $code = wp_remote_retrieve_response_code($response);
+    if ($code >= 200 && $code < 300) {
+        wp_send_json_success(true);
+    }
+
+    $body = wp_remote_retrieve_body($response);
+    $msg  = __('Connection failed', 'reco-for-woocommerce');
+    if (!empty($body)) {
+        $decoded = json_decode($body, true);
+        if (json_last_error() === JSON_ERROR_NONE && isset($decoded['message'])) {
+            $msg = $decoded['message'];
+        } else {
+            /* translators: %d is the HTTP status code returned by the API request. */
+            $msg = sprintf(__('Connection failed (HTTP %d)', 'reco-for-woocommerce'), $code);
+        }
+    }
+
+    wp_send_json_error($msg);
 }

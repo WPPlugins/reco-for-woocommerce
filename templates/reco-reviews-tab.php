@@ -1,5 +1,5 @@
 <?php
-function custom_reco_reviews_tab_content()
+function reco_reviews_tab_content()
 {
     global $product;
 

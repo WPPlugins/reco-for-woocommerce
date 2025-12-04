@@ -3,7 +3,7 @@
  * Plugin Name: Reco For Woocommerce
  * Plugin URI: https://www.reco.se/reco-for-woocommerce
  * Description: Sync WooCommerce orders with external product review service.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Reco Sverige AB
  * Author URI: https://www.reco.se
  * Requires at least: 5.8
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) exit;
 
 define('MOSP_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('RECOWOO_PLUGIN_URL', plugin_dir_url(__FILE__));
-define('RECO_WOO_VERSION', '1.0.0');
+define('RECO_WOO_VERSION', '1.0.1');
 
 require_once MOSP_PLUGIN_DIR . 'includes/settings-page.php';
 require_once MOSP_PLUGIN_DIR . 'includes/order-sync.php';
@@ -86,7 +86,7 @@ add_filter('woocommerce_product_tabs', function ($tabs) {
 
     // translators: %d is the number of reviews.
     $tabs['reviews']['title'] = sprintf(__('Reviews (%d)', 'reco-for-woocommerce'), $review_count);
-    $tabs['reviews']['callback'] = 'custom_reco_reviews_tab_content';
+    $tabs['reviews']['callback'] = 'reco_reviews_tab_content';
 
     return $tabs;
 }, 50);
@@ -124,7 +124,14 @@ add_action('admin_enqueue_scripts', function ($hook_suffix) {
             'errorConnectingText' => esc_html__('Error: Could not connect to server.', 'reco-for-woocommerce'),
             'totalText' => esc_html__('Total:', 'reco-for-woocommerce'),
             'reviewsText' => esc_html__('reviews', 'reco-for-woocommerce'),
-            'fetchReviewsNonce' => wp_create_nonce('reco_fetch_reviews')
+            'fetchReviewsNonce' => wp_create_nonce('reco_fetch_reviews'),
+
+            // Test connection UI
+            'testingConnectionText' => esc_html__('Testing...', 'reco-for-woocommerce'),
+            'connectionSuccessText' => esc_html__('Successfully connected', 'reco-for-woocommerce'),
+            'connectionFailedText' => esc_html__('Connection failed', 'reco-for-woocommerce'),
+            'missingConfigText' => esc_html__('Please enter both API Key and Store ID.', 'reco-for-woocommerce'),
+            'testConnectionNonce' => wp_create_nonce('reco_test_connection')
         ]);
     }
 });
@@ -314,7 +321,7 @@ add_action('wp_enqueue_scripts', function () {
     );
 });
 
-$rating_widget_position = get_option('mosp_rating_widget_position');
+$recowoo_rating_widget_position = get_option('mosp_rating_widget_position');
 
 function reco_render_rating_shortcode_in_product_listing() {
     $rating_widget_variant = get_option('mosp_rating_widget_variant');
@@ -328,19 +335,19 @@ function reco_render_rating_shortcode_in_product_listing() {
         return do_shortcode('[reco-rating clickable="0"]');
     }
 }
-if ($rating_widget_position == 'after_title') {
+if ($recowoo_rating_widget_position == 'after_title') {
     add_action('woocommerce_after_shop_loop_item_title', function () {
         echo wp_kses_post(reco_render_rating_shortcode_in_product_listing());
     }, 20);
-} else if ($rating_widget_position == 'before_title') {
+} else if ($recowoo_rating_widget_position == 'before_title') {
     add_action('woocommerce_before_shop_loop_item_title', function () {
         echo wp_kses_post(reco_render_rating_shortcode_in_product_listing());
     }, 20);
-} else if ($rating_widget_position == 'after_product') {
+} else if ($recowoo_rating_widget_position == 'after_product') {
     add_action('woocommerce_after_shop_loop_item', function () {
         echo wp_kses_post(reco_render_rating_shortcode_in_product_listing());
     }, 20);
-} else if ($rating_widget_position == 'before_product') {
+} else if ($recowoo_rating_widget_position == 'before_product') {
     add_action('woocommerce_before_shop_loop_item', function () {
         echo wp_kses_post(reco_render_rating_shortcode_in_product_listing());
     }, 20);
