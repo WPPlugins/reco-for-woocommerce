@@ -5,7 +5,7 @@ Tags: woocommerce, reviews, ratings, product reviews, ecommerce
 Requires at least: 5.8
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -104,10 +104,24 @@ Yes, you can use them in posts, pages, widgets, and templates.
 
 == Changelog ==
 
+= 1.0.2 =
+* Changed default value for Product Grouping Method to "Always Use Product ID".
+
+= 1.0.1 =
+* Add button “Test Connection” to verify api credentials
+* Make store image url optional
+
 = 1.0.0 =
 * Initial release with core sync and display functionality.
 
 == Upgrade Notice ==
+
+= 1.0.2 =
+* Changed default value for Product Grouping Method to "Always Use Product ID".
+
+= 1.0.1 =
+* Add button “Test Connection” to verify api credentials.
+* Make store image url optional.
 
 = 1.0.0 =
 Initial release.

@@ -47,7 +47,7 @@ function mosp_register_settings()
         add_option('mosp_brand_manual_value', '');
     }
     if (get_option('mosp_product_grouping_method') === false) {
-        add_option('mosp_product_grouping_method', 'parent_id');
+        add_option('mosp_product_grouping_method', 'product_id');
     }
     if (get_option('mosp_product_grouping_meta_key') === false) {
         add_option('mosp_product_grouping_meta_key', '');
