@@ -1,0 +1,287 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Reco Settings"
+msgstr ""
+
+msgid "API Key"
+msgstr ""
+
+msgid "API Key must be a valid UUID."
+msgstr ""
+
+msgid "Store ID"
+msgstr ""
+
+msgid "Store ID is required."
+msgstr ""
+
+msgid "GTIN Attribute"
+msgstr ""
+
+msgid "-- Select --"
+msgstr ""
+
+msgid "GTIN is used for Google Shopping and review linking."
+msgstr ""
+
+msgid "Brand Attribute"
+msgstr ""
+
+msgid "Select product metadata attribute to use for brand. If not selected, manual value below will be used."
+msgstr ""
+
+msgid "Brand Manual Value"
+msgstr ""
+
+msgid "Enter a brand name to use for all products. This will be used only if no brand attribute is selected above."
+msgstr ""
+
+msgid "Brand is required. Please select a brand attribute or enter a manual brand value."
+msgstr ""
+
+msgid "Store logo is required."
+msgstr ""
+
+#: includes/settings-page.php
+msgid "Store logo not set. Required for product reviews."
+msgstr ""
+
+msgid "Appearance - Widget Settings"
+msgstr ""
+
+msgid "Display ratings"
+msgstr ""
+
+msgid "Display reviews"
+msgstr ""
+
+msgid "Default Widget Style"
+msgstr ""
+
+msgid "Stars only"
+msgstr ""
+
+msgid "Stars + rating"
+msgstr ""
+
+msgid "Stars + rating + count"
+msgstr ""
+
+msgid "Stars + rating + count + text"
+msgstr ""
+
+msgid "Small"
+msgstr ""
+
+msgid "Reco"
+msgstr ""
+
+msgid "Store Logo"
+msgstr ""
+
+msgid "Select Logo"
+msgstr ""
+
+msgid "Select Color"
+msgstr ""
+
+msgid "Select color for the rating stars."
+msgstr ""
+
+msgid "Upload the store logo that will be shown on the review entry form."
+msgstr ""
+
+msgid "Save Changes"
+msgstr ""
+
+msgid "Showing"
+msgstr ""
+
+msgid "of"
+msgstr ""
+
+msgid "reviews"
+msgstr ""
+
+msgid "Reviews (%d)"
+msgstr ""
+
+msgid "Show more"
+msgstr ""
+
+msgid "Show rating distribution"
+msgstr ""
+
+msgid "Hide rating distribution"
+msgstr ""
+
+msgid "Loading..."
+msgstr ""
+
+msgid "Error loading"
+msgstr ""
+
+msgid "Override WooCommerce Rating Widget"
+msgstr ""
+
+msgid "The customer relationships are verified by the fact that they have completed a full purchase, after which they were invited to leave a review of the product."
+msgstr ""
+
+msgid "Verified customer"
+msgstr ""
+
+msgid "Language for Invites"
+msgstr ""
+
+msgid "Automatic from site language"
+msgstr ""
+
+msgid "Automatic from billing country"
+msgstr ""
+
+msgid "Always English"
+msgstr ""
+
+msgid "Always Swedish"
+msgstr ""
+
+msgid "Automatic from billing country means Swedish will be used when the billing country is Sweden; otherwise, English will be used."
+msgstr ""
+
+msgid "Automatic from site language means Swedish will be used when language is Swedish; otherwise, English will be used."
+msgstr ""
+
+msgid "Product Grouping Method"
+msgstr ""
+
+msgid "Use Parent ID"
+msgstr ""
+
+msgid "Use Parent ID with fallback to Product ID"
+msgstr ""
+
+msgid "Use Metadata Attribute"
+msgstr ""
+
+msgid "Use Metadata Attribute with fallback"
+msgstr ""
+
+msgid "Always Use Product ID"
+msgstr ""
+
+msgid "Choose how to group products for reviews."
+msgstr ""
+
+msgid "Grouping Metadata Attribute"
+msgstr ""
+
+msgid "Select the metadata attribute to use for grouping products. The value of this attribute will be used as the common product ID for reviews."
+msgstr ""
+
+msgid "Show rating widget on product listings"
+msgstr ""
+
+msgid "Don't display"
+msgstr ""
+
+msgid "Display before item title"
+msgstr ""
+
+msgid "Display after item title"
+msgstr ""
+
+msgid "Display before entire product"
+msgstr ""
+
+msgid "Display after entire product"
+msgstr ""
+
+msgid "Choose where to display the rating widget in the product listings."
+msgstr ""
+
+msgid "Rating widget style on product listings"
+msgstr ""
+
+msgid "Select the type of rating widget to display in product listings."
+msgstr ""
+
+msgid "Rating Star Color"
+msgstr ""
+
+msgid "Select the default color for the rating stars."
+msgstr ""
+
+msgid "Default Reviews Count"
+msgstr ""
+
+msgid "Select how many reviews to display initially."
+msgstr ""
+
+msgid "Reviews Management"
+msgstr ""
+
+msgid "Search Reviews"
+msgstr ""
+
+msgid "Enter search query..."
+msgstr ""
+
+msgid "Search"
+msgstr ""
+
+msgid "Reviews per page"
+msgstr ""
+
+msgid "Customer"
+msgstr ""
+
+msgid "Review Text"
+msgstr ""
+
+msgid "Lang"
+msgstr ""
+
+msgid "Rating"
+msgstr ""
+
+msgid "Visible"
+msgstr ""
+
+msgid "Created"
+msgstr ""
+
+msgid "Loading reviews..."
+msgstr ""
+
+msgid "No reviews found."
+msgstr ""
+
+msgid "Error loading reviews: "
+msgstr ""
+
+msgid "Error: Could not connect to server."
+msgstr ""
+
+msgid "Total:"
+msgstr ""
+
+msgid "Select or Upload Store Logo"
+msgstr ""
+
+msgid "Use this logo"
+msgstr ""
+
+msgid "Security check failed"
+msgstr ""
+
+msgid "Insufficient permissions"
+msgstr ""
+
+msgid "Failed to update review visibility: "
+msgstr ""
+
+msgid "Failed to update review visibility: Could not connect to server"
+msgstr ""

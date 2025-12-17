@@ -187,9 +187,20 @@ function mosp_send_order_to_external_service($order_id)
                 continue;
             }
             $label = wc_attribute_label($meta->key);
+
+            // Normalize attribute value to string for external API
+            $value = $meta->value;
+            if (is_array($value)) {
+                // Convert arrays to comma-separated list of strings
+                $value = implode(', ', array_map('strval', $value));
+            } elseif (!is_string($value)) {
+                // Cast scalars (int/float/bool/object implementing __toString) to string
+                $value = (string) $value;
+            }
+
             $attributes[] = [
                 'key' => $label,
-                'value' => $meta->value,
+                'value' => $value,
             ];
         }
 
