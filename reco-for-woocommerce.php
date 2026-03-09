@@ -3,7 +3,7 @@
  * Plugin Name: Reco For Woocommerce
  * Plugin URI: https://www.reco.se/reco-for-woocommerce
  * Description: Sync WooCommerce orders with external product review service.
- * Version: 1.0.4
+ * Version: 1.0.5
  * Author: Reco Sverige AB
  * Author URI: https://www.reco.se
  * Requires at least: 5.8
@@ -126,12 +126,25 @@ add_action('admin_enqueue_scripts', function ($hook_suffix) {
             'reviewsText' => esc_html__('reviews', 'reco-for-woocommerce'),
             'fetchReviewsNonce' => wp_create_nonce('reco_fetch_reviews'),
 
+            // Order Sync
+            'bulkSyncNonce' => wp_create_nonce('reco_bulk_sync_nonce'),
+            'syncingMsg' => esc_html__('Syncing {count} orders in the background...', 'reco-for-woocommerce'),
+            'noOrdersMsg' => esc_html__('No orders found for the selected date range.', 'reco-for-woocommerce'),
+            'selectDateMsg' => esc_html__('Please select valid dates.', 'reco-for-woocommerce'),
+            'errorMsg' => esc_html__('An error occurred during sync.', 'reco-for-woocommerce'),
+            'syncCompletedMsg' => esc_html__('Sync completed', 'reco-for-woocommerce'),
+            'schedulingMsg' => esc_html__('Scheduling...', 'reco-for-woocommerce'),
+            'actionSchedulerUrl' => admin_url('tools.php?page=action-scheduler&status=pending'),
+            'viewProgressText' => esc_html__('View progress in Action Scheduler', 'reco-for-woocommerce'),
+
             // Test connection UI
             'testingConnectionText' => esc_html__('Testing...', 'reco-for-woocommerce'),
             'connectionSuccessText' => esc_html__('Successfully connected', 'reco-for-woocommerce'),
             'connectionFailedText' => esc_html__('Connection failed', 'reco-for-woocommerce'),
             'missingConfigText' => esc_html__('Please enter both API Key and Store ID.', 'reco-for-woocommerce'),
-            'testConnectionNonce' => wp_create_nonce('reco_test_connection')
+            'testConnectionNonce' => wp_create_nonce('reco_test_connection'),
+            'getStoreSettingsNonce' => wp_create_nonce('reco_get_store_settings'),
+            'activeSyncGroup' => get_option('reco_active_bulk_sync_group', '')
         ]);
     }
 });

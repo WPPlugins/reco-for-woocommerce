@@ -1,4 +1,5 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) exit;
 
 function reco_fetch_external_rating_with_cache($request)
 {

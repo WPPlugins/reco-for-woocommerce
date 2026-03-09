@@ -22,10 +22,20 @@ jQuery(document).ready(function($){
         if (tabId === '#tab-reviews') {
             loadReviews();
         }
+        
+        // Fetch store settings for sync limit when switching to order sync tab
+        if (tabId === '#tab-order-sync') {
+            fetchStoreSettings();
+        }
     });
 
     const initialTab = window.location.hash || '#tab-sync';
     activateTab(initialTab);
+    
+    // Initial fetch if we start on the order sync tab
+    if (initialTab === '#tab-order-sync') {
+        fetchStoreSettings();
+    }
 
     const frame = wp.media({
         title: recoAdminSettings.selectLogoText,
@@ -88,6 +98,20 @@ jQuery(document).ready(function($){
         });
     });
 
+
+    // --- Fetch Store Settings for Sync Limit ---
+    function fetchStoreSettings() {
+        $.post(ajaxurl, {
+            action: 'reco_get_store_settings',
+            nonce: recoAdminSettings.getStoreSettingsNonce
+        }).done(function(response) {
+            if (response && response.success && response.data && response.data.maximumOrderAgeDays) {
+                $('#reco-sync-limit-static').hide();
+                $('#reco-sync-limit-info .max-days').text(response.data.maximumOrderAgeDays);
+                $('#reco-sync-limit-info').show();
+            }
+        });
+    }
 
     // Reviews Management functionality
     let reviewsCurrentPage = 1;
@@ -240,4 +264,99 @@ jQuery(document).ready(function($){
             checkbox.prop('disabled', false);
         });
     });
+
+    // --- Bulk Order Sync ---
+    let syncInterval = null;
+    let syncGroup = null;
+
+    $('#reco-sync-orders-btn').on('click', function(e) {
+        e.preventDefault();
+        const dateFrom = $('#reco_sync_date_from').val();
+        const dateTo = $('#reco_sync_date_to').val();
+        const $btn = $(this);
+        const $status = $('#reco-sync-status');
+
+        if (!dateFrom || !dateTo) {
+            $status.text(recoAdminSettings.selectDateMsg).css({ color: '#d63638' });
+            return;
+        }
+
+        $btn.prop('disabled', true);
+        $status.text(recoAdminSettings.schedulingMsg).css({ color: '#2271b1' });
+
+        $.post(ajaxurl, {
+            action: 'reco_bulk_sync_orders',
+            nonce: recoAdminSettings.bulkSyncNonce,
+            date_from: dateFrom,
+            date_to: dateTo
+        }).done(function(response) {
+            if (response.success) {
+                syncGroup = response.data.group;
+                const count = response.data.count;
+                const msg = recoAdminSettings.syncingMsg.replace('{count}', count);
+                const link = ` <a href="${recoAdminSettings.actionSchedulerUrl}" target="_blank">${recoAdminSettings.viewProgressText}</a>`;
+                $status.html(msg + link).css({ color: '#2271b1' });
+                
+                // Start polling
+                startSyncPolling();
+            } else {
+                $status.text(response.data || recoAdminSettings.errorMsg).css({ color: '#d63638' });
+                $btn.prop('disabled', false);
+            }
+        }).fail(function() {
+            $status.text(recoAdminSettings.errorMsg).css({ color: '#d63638' });
+            $btn.prop('disabled', false);
+        });
+    });
+
+    function startSyncPolling() {
+        if (syncInterval) {
+            clearInterval(syncInterval);
+        }
+
+        syncInterval = setInterval(function() {
+            $.post(ajaxurl, {
+                action: 'reco_get_sync_status',
+                nonce: recoAdminSettings.bulkSyncNonce,
+                group: syncGroup
+            }).done(function(response) {
+                if (response.success) {
+                    const data = response.data;
+                    const $status = $('#reco-sync-status');
+                    
+                    if (data.total > 0) {
+                        const completed = data.complete + data.failed;
+                        let statusText = `Syncing: ${completed}/${data.total} completed`;
+                        if (data.failed > 0) {
+                            statusText += ` (${data.failed} failed)`;
+                        }
+                        const link = ` <a href="${recoAdminSettings.actionSchedulerUrl}" target="_blank">${recoAdminSettings.viewProgressText}</a>`;
+                        $status.html(statusText + link);
+
+                        if (data.pending === 0) {
+                            clearInterval(syncInterval);
+                            $('#reco-sync-orders-btn').prop('disabled', false);
+                            $status.text(statusText + ' - ' + recoAdminSettings.syncCompletedMsg).css({ color: '#2c9b2c' });
+                        }
+                    } else if (data.total === 0 && data.pending === 0) {
+                        // Handle case where it might have finished instantly or was empty
+                        clearInterval(syncInterval);
+                        $('#reco-sync-orders-btn').prop('disabled', false);
+                        $status.text(recoAdminSettings.syncCompletedMsg).css({ color: '#2c9b2c' });
+                    }
+                }
+            }).fail(function() {
+                clearInterval(syncInterval);
+                $('#reco-sync-orders-btn').prop('disabled', false);
+                $('#reco-sync-status').text(recoAdminSettings.errorMsg).css({ color: '#d63638' });
+            });
+        }, 3000);
+    }
+
+    // Resume sync polling if there's an active group from a previous session
+    if (recoAdminSettings.activeSyncGroup) {
+        syncGroup = recoAdminSettings.activeSyncGroup;
+        $('#reco-sync-orders-btn').prop('disabled', true);
+        startSyncPolling();
+    }
 });

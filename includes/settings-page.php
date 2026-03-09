@@ -1,5 +1,5 @@
 <?php
-
+if ( ! defined( 'ABSPATH' ) ) exit;
 
 function mosp_register_settings()
 {
@@ -170,6 +170,7 @@ function mosp_options_page()
         <h1><?php esc_html_e('Reco Settings', 'reco-for-woocommerce'); ?></h1>
         <h2 class="nav-tab-wrapper">
             <a href="#tab-sync" class="nav-tab nav-tab-active"><?php esc_html_e('Reco Settings', 'reco-for-woocommerce'); ?></a>
+            <a href="#tab-order-sync" class="nav-tab"><?php esc_html_e('Order Sync', 'reco-for-woocommerce'); ?></a>
             <a href="#tab-appearance" class="nav-tab"><?php esc_html_e('Appearance - Widget Settings', 'reco-for-woocommerce'); ?></a>
             <a href="#tab-reviews" class="nav-tab"><?php esc_html_e('Reviews Management', 'reco-for-woocommerce'); ?></a>
         </h2>
@@ -289,6 +290,52 @@ function mosp_options_page()
                 </table>
                 <?php submit_button(); ?>
             </form>
+        </div>
+
+        <div id="tab-order-sync" class="tab-content" style="display: none;">
+            <h2><?php esc_html_e('Bulk Order Sync', 'reco-for-woocommerce'); ?></h2>
+            <p><?php esc_html_e('Sync historical orders to Reco by selecting a date range.', 'reco-for-woocommerce'); ?></p>
+            <?php
+            $max_age_days = get_option('reco_maximum_order_age_days');
+            if ($max_age_days) : ?>
+                <p id="reco-sync-limit-static">
+                    <strong>
+                        <?php
+                        /* translators: %d is the number of days. */
+                        printf(esc_html__('Currently, you can sync orders up to %d days old.', 'reco-for-woocommerce'), intval($max_age_days));
+                        ?>
+                    </strong>
+                    <br>
+                    <small><?php esc_html_e('If you want to read further back, please contact Reco customer service.', 'reco-for-woocommerce'); ?></small>
+                </p>
+            <?php endif; ?>
+            <p id="reco-sync-limit-info" style="display: none;">
+                <strong>
+                    <?php
+                    /* translators: %s is the number of days (filled via JS). */
+                    printf(esc_html__('Currently, you can sync orders up to %s days old.', 'reco-for-woocommerce'), '<span class="max-days"></span>');
+                    ?>
+                </strong>
+                <br>
+                <small><?php esc_html_e('If you want to read further back, please contact Reco customer service.', 'reco-for-woocommerce'); ?></small>
+            </p>
+            <table class="form-table">
+                <tr>
+                    <th scope="row"><label for="reco_sync_date_from"><?php esc_html_e('From Date', 'reco-for-woocommerce'); ?></label></th>
+                    <td><input type="date" id="reco_sync_date_from" name="reco_sync_date_from" /></td>
+                </tr>
+                <tr>
+                    <th scope="row"><label for="reco_sync_date_to"><?php esc_html_e('To Date', 'reco-for-woocommerce'); ?></label></th>
+                    <td><input type="date" id="reco_sync_date_to" name="reco_sync_date_to" value="<?php echo esc_attr( gmdate( 'Y-m-d' ) ); ?>" /></td>
+                </tr>
+                <tr>
+                    <th scope="row"></th>
+                    <td>
+                        <button type="button" id="reco-sync-orders-btn" class="button button-secondary"><?php esc_html_e('Sync Orders', 'reco-for-woocommerce'); ?></button>
+                        <div id="reco-sync-status" style="margin-top: 10px;"></div>
+                    </td>
+                </tr>
+            </table>
         </div>
 
         <div id="tab-appearance" class="tab-content" style="display: none;">
@@ -485,6 +532,62 @@ function reco_handle_toggle_visibility_ajax() {
     }
 }
 
+// --- Get Store Settings AJAX ---
+add_action('wp_ajax_reco_get_store_settings', 'reco_handle_get_store_settings_ajax');
+
+function reco_handle_get_store_settings_ajax() {
+    // Nonce check
+    if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'reco_get_store_settings')) {
+        wp_send_json_error(__('Security check failed', 'reco-for-woocommerce'));
+    }
+
+    // Capability check
+    if (!current_user_can('manage_options')) {
+        wp_send_json_error(__('Insufficient permissions', 'reco-for-woocommerce'));
+    }
+
+    $api_key  = get_option('mosp_api_key');
+    $store_id = get_option('mosp_store_id');
+
+    if (!$api_key || !$store_id) {
+        wp_send_json_error(__('Missing API key or store ID in settings.', 'reco-for-woocommerce'));
+    }
+
+    $base_url = apply_filters('reco_api_base_url', 'https://api.reco.se');
+    $base_url = rtrim(esc_url_raw($base_url), '/');
+
+    $store_part = rawurlencode($store_id);
+    $api_key_q  = urlencode($api_key);
+    // Use the URL specified in the issue: /v1/product-review/store/{storeId}?apiKey={apiKey}
+    $url = $base_url . '/v1/product-review/store/' . $store_part . '?apiKey=' . $api_key_q;
+
+    $args = [
+        'timeout' => 10,
+        'headers' => [
+            'Accept' => 'application/json',
+        ],
+    ];
+
+    $response = wp_remote_get($url, $args);
+    if (is_wp_error($response)) {
+        wp_send_json_error(__('Error: Could not connect to server.', 'reco-for-woocommerce'));
+    }
+
+    $code = wp_remote_retrieve_response_code($response);
+    if ($code >= 200 && $code < 300) {
+        $body = wp_remote_retrieve_body($response);
+        $decoded = json_decode($body, true);
+        $max_days = null;
+        if (json_last_error() === JSON_ERROR_NONE && isset($decoded['maximumOrderAgeDays'])) {
+            $max_days = intval($decoded['maximumOrderAgeDays']);
+            update_option('reco_maximum_order_age_days', $max_days);
+        }
+        wp_send_json_success(['maximumOrderAgeDays' => $max_days]);
+    }
+
+    wp_send_json_error(__('Failed to fetch store settings', 'reco-for-woocommerce'));
+}
+
 // --- Test Connection AJAX ---
 add_action('wp_ajax_reco_test_connection', 'reco_handle_test_connection_ajax');
 
@@ -543,4 +646,121 @@ function reco_handle_test_connection_ajax() {
     }
 
     wp_send_json_error($msg);
+}
+
+// --- Bulk Order Sync AJAX ---
+add_action('wp_ajax_reco_bulk_sync_orders', 'reco_handle_bulk_sync_ajax');
+
+function reco_handle_bulk_sync_ajax() {
+    // Nonce check
+    if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'reco_bulk_sync_nonce')) {
+        wp_send_json_error(__('Security check failed', 'reco-for-woocommerce'));
+    }
+
+    // Capability check
+    if (!current_user_can('manage_options')) {
+        wp_send_json_error(__('Insufficient permissions', 'reco-for-woocommerce'));
+    }
+
+    $date_from = isset($_POST['date_from']) ? sanitize_text_field(wp_unslash($_POST['date_from'])) : '';
+    $date_to   = isset($_POST['date_to']) ? sanitize_text_field(wp_unslash($_POST['date_to'])) : '';
+
+    if (empty($date_from) || empty($date_to)) {
+        wp_send_json_error(__('Please select valid dates.', 'reco-for-woocommerce'));
+    }
+
+    // Validate date range
+    if (strtotime($date_from) > strtotime($date_to)) {
+        wp_send_json_error(__('From date cannot be after To date.', 'reco-for-woocommerce'));
+    }
+
+    // Check Action Scheduler availability
+    if (!function_exists('as_enqueue_async_action')) {
+        wp_send_json_error(__('Action Scheduler is not available. Please ensure WooCommerce is active.', 'reco-for-woocommerce'));
+    }
+
+    // Query orders
+    $args = [
+        'date_created' => $date_from . '...' . $date_to,
+        'limit'        => -1,
+        'return'       => 'ids',
+    ];
+    $order_ids = wc_get_orders($args);
+
+    if (empty($order_ids)) {
+        wp_send_json_error(__('No orders found for the selected date range.', 'reco-for-woocommerce'));
+    }
+
+    $group = 'reco-sync-' . time();
+    $count = 0;
+
+    foreach ($order_ids as $order_id) {
+        as_enqueue_async_action('reco_sync_order_background', ['order_id' => $order_id], $group);
+        $count++;
+    }
+
+    update_option('reco_active_bulk_sync_group', $group);
+
+    wp_send_json_success([
+        'count' => $count,
+        'group' => $group,
+    ]);
+}
+
+// --- Sync Status AJAX ---
+add_action('wp_ajax_reco_get_sync_status', 'reco_handle_get_sync_status_ajax');
+
+function reco_handle_get_sync_status_ajax() {
+    // Nonce check
+    if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'reco_bulk_sync_nonce')) {
+        wp_send_json_error(__('Security check failed', 'reco-for-woocommerce'));
+    }
+
+    // Capability check
+    if (!current_user_can('manage_options')) {
+        wp_send_json_error(__('Insufficient permissions', 'reco-for-woocommerce'));
+    }
+
+    $group = isset($_POST['group']) ? sanitize_text_field(wp_unslash($_POST['group'])) : '';
+
+    if (empty($group)) {
+        wp_send_json_error(__('Missing sync group.', 'reco-for-woocommerce'));
+    }
+
+    if (!function_exists('as_get_scheduled_actions')) {
+        wp_send_json_error(__('Action Scheduler is not available.', 'reco-for-woocommerce'));
+    }
+
+    $statuses = ['pending', 'in-progress', 'complete', 'failed'];
+    $summary = [
+        'total'    => 0,
+        'pending'  => 0,
+        'complete' => 0,
+        'failed'   => 0,
+    ];
+
+    foreach ($statuses as $status) {
+        $actions = as_get_scheduled_actions([
+            'group'    => $group,
+            'status'   => $status,
+            'per_page' => -1,
+        ], 'ids');
+        
+        $count = count($actions);
+        $summary['total'] += $count;
+        
+        if ($status === 'pending' || $status === 'in-progress') {
+            $summary['pending'] += $count;
+        } elseif ($status === 'complete') {
+            $summary['complete'] += $count;
+        } elseif ($status === 'failed') {
+            $summary['failed'] += $count;
+        }
+    }
+
+    if ($summary['pending'] === 0) {
+        delete_option('reco_active_bulk_sync_group');
+    }
+
+    wp_send_json_success($summary);
 }

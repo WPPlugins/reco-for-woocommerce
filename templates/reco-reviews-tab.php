@@ -1,4 +1,5 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) exit;
 function reco_reviews_tab_content()
 {
     global $product;

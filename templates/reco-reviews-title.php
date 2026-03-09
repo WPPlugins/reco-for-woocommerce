@@ -1,4 +1,5 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) exit;
 
 function reco_render_reviews_title_shortcode($atts)
 {

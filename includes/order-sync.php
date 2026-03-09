@@ -1,7 +1,9 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) exit;
 
 add_action('woocommerce_new_order', 'mosp_send_order_to_external_service');
 add_action('woocommerce_update_order', 'mosp_send_order_to_external_service');
+add_action('reco_sync_order_background', 'mosp_send_order_to_external_service');
 
 function mosp_get_order_language($order_id, $country)
 {

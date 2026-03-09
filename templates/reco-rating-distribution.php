@@ -1,4 +1,5 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) exit;
 
 function reco_render_rating_distribution_shortcode($atts)
 {
