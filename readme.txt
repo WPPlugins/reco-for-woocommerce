@@ -5,7 +5,7 @@ Tags: woocommerce, reviews, ratings, product reviews, ecommerce
 Requires at least: 5.8
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.5
+Stable tag: 1.0.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -103,6 +103,9 @@ Yes, you can use them in posts, pages, widgets, and templates.
 3. Review tab override with full Reco reviews.
 
 == Changelog ==
+
+= 1.0.6 - 2026-04-15 =
+* Fixed a bug where disabling recommended product reviews also disabled native product reviews.
 
 = 1.0.5 =
 * Introduced functionality to push historical order data to Reco.

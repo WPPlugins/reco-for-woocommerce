@@ -3,7 +3,7 @@
  * Plugin Name: Reco For Woocommerce
  * Plugin URI: https://www.reco.se/reco-for-woocommerce
  * Description: Sync WooCommerce orders with external product review service.
- * Version: 1.0.5
+ * Version: 1.0.6
  * Author: Reco Sverige AB
  * Author URI: https://www.reco.se
  * Requires at least: 5.8
@@ -68,9 +68,8 @@ add_filter('woocommerce_short_description', 'do_shortcode', 11);
 add_filter('woocommerce_product_tabs', function ($tabs) {
     global $product;
 
-    // If reviews are disabled in plugin settings, remove the tab completely
+    // If reviews are disabled in plugin settings, do not modify the tabs
     if (!get_option('mosp_display_reviews')) {
-        unset($tabs['reviews']);
         return $tabs;
     }
 
@@ -185,7 +184,10 @@ add_filter( 'woocommerce_structured_data_product', function( $markup, $product )
     $meanRating   = null;
     $reviewCount  = null;
 
-    if ( function_exists( 'reco_fetch_external_rating_distribution_with_cache' ) ) {
+    $display_reviews = get_option( 'mosp_display_reviews' );
+    $display_ratings = get_option( 'mosp_display_ratings' );
+
+    if ( ( $display_reviews || $display_ratings ) && function_exists( 'reco_fetch_external_rating_distribution_with_cache' ) ) {
         $dist_raw = reco_fetch_external_rating_distribution_with_cache( [ 'id' => $common_id ] );
         $dist     = $normalize( $dist_raw );
 
@@ -220,7 +222,7 @@ add_filter( 'woocommerce_structured_data_product', function( $markup, $product )
         }
     }
 
-    if ( function_exists( 'reco_fetch_external_reviews_with_cache' ) ) {
+    if ( $display_reviews && function_exists( 'reco_fetch_external_reviews_with_cache' ) ) {
         $reviews_raw = reco_fetch_external_reviews_with_cache( [
             'id'    => $common_id,
             'limit' => 5, // hard limit
@@ -348,20 +350,22 @@ function reco_render_rating_shortcode_in_product_listing() {
         return do_shortcode('[reco-rating clickable="0"]');
     }
 }
-if ($recowoo_rating_widget_position == 'after_title') {
-    add_action('woocommerce_after_shop_loop_item_title', function () {
-        echo wp_kses_post(reco_render_rating_shortcode_in_product_listing());
-    }, 20);
-} else if ($recowoo_rating_widget_position == 'before_title') {
-    add_action('woocommerce_before_shop_loop_item_title', function () {
-        echo wp_kses_post(reco_render_rating_shortcode_in_product_listing());
-    }, 20);
-} else if ($recowoo_rating_widget_position == 'after_product') {
-    add_action('woocommerce_after_shop_loop_item', function () {
-        echo wp_kses_post(reco_render_rating_shortcode_in_product_listing());
-    }, 20);
-} else if ($recowoo_rating_widget_position == 'before_product') {
-    add_action('woocommerce_before_shop_loop_item', function () {
-        echo wp_kses_post(reco_render_rating_shortcode_in_product_listing());
-    }, 20);
+if (get_option('mosp_display_ratings')) {
+    if ($recowoo_rating_widget_position == 'after_title') {
+        add_action('woocommerce_after_shop_loop_item_title', function () {
+            echo wp_kses_post(reco_render_rating_shortcode_in_product_listing());
+        }, 20);
+    } else if ($recowoo_rating_widget_position == 'before_title') {
+        add_action('woocommerce_before_shop_loop_item_title', function () {
+            echo wp_kses_post(reco_render_rating_shortcode_in_product_listing());
+        }, 20);
+    } else if ($recowoo_rating_widget_position == 'after_product') {
+        add_action('woocommerce_after_shop_loop_item', function () {
+            echo wp_kses_post(reco_render_rating_shortcode_in_product_listing());
+        }, 20);
+    } else if ($recowoo_rating_widget_position == 'before_product') {
+        add_action('woocommerce_before_shop_loop_item', function () {
+            echo wp_kses_post(reco_render_rating_shortcode_in_product_listing());
+        }, 20);
+    }
 }

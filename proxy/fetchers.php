@@ -146,6 +146,10 @@ function reco_fetch_external_reviews_with_cache($request)
 }
 
 function reco_sync_ratings_to_wc_meta($product_id, $meanRating, $reviewCount) {
+    // Only sync if at least one Reco UI display option is enabled
+    if (!get_option('mosp_display_reviews') && !get_option('mosp_display_ratings')) {
+        return;
+    }
     update_post_meta($product_id, '_wc_average_rating', floatval($meanRating));
     update_post_meta($product_id, '_wc_review_count', intval($reviewCount));
 }
@@ -169,7 +173,10 @@ function reco_get_external_review_count($product_id, $reload_cache) {
     $count = $data['reviewCount'] ?? 0;
 
     // update product meta with new values from external source
-    update_post_meta($product_id, '_wc_review_count', intval($count));
+    // Only sync if at least one Reco UI display option is enabled
+    if (get_option('mosp_display_reviews') || get_option('mosp_display_ratings')) {
+        update_post_meta($product_id, '_wc_review_count', intval($count));
+    }
 
     set_transient($cache_key, $count, 5 * MINUTE_IN_SECONDS);
     return $count;
