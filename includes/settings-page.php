@@ -47,7 +47,7 @@ function mosp_register_settings()
         add_option('mosp_brand_manual_value', '');
     }
     if (get_option('mosp_product_grouping_method') === false) {
-        add_option('mosp_product_grouping_method', 'product_id');
+        add_option('mosp_product_grouping_method', 'parent_id_fallback');
     }
     if (get_option('mosp_product_grouping_meta_key') === false) {
         add_option('mosp_product_grouping_meta_key', '');
@@ -262,11 +262,12 @@ function mosp_options_page()
                         <th scope="row"><label for="mosp_product_grouping_method"><?php esc_html_e('Product Grouping Method', 'reco-for-woocommerce'); ?></label></th>
                         <td>
                             <select name="mosp_product_grouping_method" id="mosp_product_grouping_method">
-                                <option value="parent_id" <?php selected(get_option('mosp_product_grouping_method'), 'parent_id'); ?>><?php esc_html_e('Use Parent ID', 'reco-for-woocommerce'); ?></option>
-                                <option value="parent_id_fallback" <?php selected(get_option('mosp_product_grouping_method'), 'parent_id_fallback'); ?>><?php esc_html_e('Use Parent ID with fallback to Product ID', 'reco-for-woocommerce'); ?></option>
-                                <option value="metadata_attribute" <?php selected(get_option('mosp_product_grouping_method'), 'metadata_attribute'); ?>><?php esc_html_e('Use Metadata Attribute', 'reco-for-woocommerce'); ?></option>
-                                <option value="metadata_fallback" <?php selected(get_option('mosp_product_grouping_method'), 'metadata_fallback'); ?>><?php esc_html_e('Use Metadata Attribute with fallback', 'reco-for-woocommerce'); ?></option>
-                                <option value="product_id" <?php selected(get_option('mosp_product_grouping_method'), 'product_id'); ?>><?php esc_html_e('Always Use Product ID', 'reco-for-woocommerce'); ?></option>
+                                <?php $mosp_grouping_method = get_option('mosp_product_grouping_method', 'parent_id_fallback'); ?>
+                                <option value="parent_id" <?php selected($mosp_grouping_method, 'parent_id'); ?>><?php esc_html_e('Use Parent ID', 'reco-for-woocommerce'); ?></option>
+                                <option value="parent_id_fallback" <?php selected($mosp_grouping_method, 'parent_id_fallback'); ?>><?php esc_html_e('Use Parent ID with fallback to Product ID', 'reco-for-woocommerce'); ?></option>
+                                <option value="metadata_attribute" <?php selected($mosp_grouping_method, 'metadata_attribute'); ?>><?php esc_html_e('Use Metadata Attribute', 'reco-for-woocommerce'); ?></option>
+                                <option value="metadata_fallback" <?php selected($mosp_grouping_method, 'metadata_fallback'); ?>><?php esc_html_e('Use Metadata Attribute with fallback', 'reco-for-woocommerce'); ?></option>
+                                <option value="product_id" <?php selected($mosp_grouping_method, 'product_id'); ?>><?php esc_html_e('Always Use Product ID', 'reco-for-woocommerce'); ?></option>
                             </select>
                             <p class="description"><?php esc_html_e('Choose how to group products for reviews.', 'reco-for-woocommerce'); ?></p>
                         </td>
