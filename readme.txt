@@ -3,9 +3,9 @@ Contributors: recotrust
 Donate link: https://www.reco.se
 Tags: woocommerce, reviews, ratings, product reviews, ecommerce
 Requires at least: 5.8
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.7
+Stable tag: 1.0.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -103,6 +103,10 @@ Yes, you can use them in posts, pages, widgets, and templates.
 3. Review tab override with full Reco reviews.
 
 == Changelog ==
+
+= 1.0.8 - 2026-09-08 =
+* Fixed a fatal error during checkout when an order item carried non-string meta data (e.g. from product customizer plugins such as Lumise). Such values are now skipped instead of crashing.
+* Order sync errors are now caught and logged so they can never abort a customer's checkout.
 
 = 1.0.7 - 2026-06-10 =
 * Changed default value for Product Grouping Method to "Use Parent ID with fallback to Product ID" so simple products are captured by default.

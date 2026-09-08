@@ -3,7 +3,7 @@
  * Plugin Name: Reco For Woocommerce
  * Plugin URI: https://www.reco.se/reco-for-woocommerce
  * Description: Sync WooCommerce orders with external product review service.
- * Version: 1.0.7
+ * Version: 1.0.8
  * Author: Reco Sverige AB
  * Author URI: https://www.reco.se
  * Requires at least: 5.8
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) exit;
 
 define('MOSP_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('RECOWOO_PLUGIN_URL', plugin_dir_url(__FILE__));
-define('RECO_WOO_VERSION', '1.0.7');
+define('RECO_WOO_VERSION', '1.0.8');
 
 require_once MOSP_PLUGIN_DIR . 'includes/settings-page.php';
 require_once MOSP_PLUGIN_DIR . 'includes/order-sync.php';

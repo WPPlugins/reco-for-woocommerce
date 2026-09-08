@@ -55,9 +55,10 @@ function mosp_get_product_meta_value($product, $meta_key)
             $all_meta = $product->get_meta_data();
             $meta_keys = [];
             foreach ($all_meta as $meta_obj) {
-                $meta_keys[] = $meta_obj->get_data()['key'] . ' => ' . $meta_obj->get_data()['value'];
+                $meta_keys[] = $meta_obj->get_data()['key'] . ' => ' . (mosp_normalize_attribute_value($meta_obj->get_data()['value']) ?? '[complex value]');
             }
-            wc_get_logger()->info("Product {$product->get_id()} - Requested meta key: '{$meta_key}', Value: '{$meta_value}'. All available meta: " . implode(', ', $meta_keys), ['source' => 'reco-for-woocommerce']);
+            $meta_value_for_log = mosp_normalize_attribute_value($meta_value) ?? '[complex value]';
+            wc_get_logger()->info("Product {$product->get_id()} - Requested meta key: '{$meta_key}', Value: '{$meta_value_for_log}'. All available meta: " . implode(', ', $meta_keys), ['source' => 'reco-for-woocommerce']);
             
             return $meta_value;
     }
@@ -137,7 +138,52 @@ function mosp_get_common_product_id($product)
     }
 }
 
+/**
+ * Convert an order item meta value into a plain string for the Reco API.
+ *
+ * Returns null for values that cannot safely be represented as a string:
+ * objects without __toString, nested arrays, or arrays containing such values.
+ */
+function mosp_normalize_attribute_value($value)
+{
+    if (is_string($value)) {
+        return $value;
+    }
+    if (is_int($value) || is_float($value) || is_bool($value) || is_null($value)) {
+        return (string) $value;
+    }
+    if (is_object($value)) {
+        return method_exists($value, '__toString') ? (string) $value : null;
+    }
+    if (is_array($value)) {
+        $parts = [];
+        foreach ($value as $element) {
+            $part = is_array($element) ? null : mosp_normalize_attribute_value($element);
+            if ($part === null) {
+                return null;
+            }
+            $parts[] = $part;
+        }
+        return implode(', ', $parts);
+    }
+    return null;
+}
+
 function mosp_send_order_to_external_service($order_id)
+{
+    // Runs synchronously on woocommerce_new_order / woocommerce_update_order, i.e. inside
+    // the customer's checkout request. A failure here must never abort the checkout.
+    try {
+        mosp_build_and_send_order($order_id);
+    } catch (Throwable $e) {
+        wc_get_logger()->error(
+            "[RecoWoo] Order sync failed for order {$order_id}: " . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine(),
+            ['source' => 'reco-for-woocommerce']
+        );
+    }
+}
+
+function mosp_build_and_send_order($order_id)
 {
     wc_get_logger()->info("Sending order to external service: " . $order_id, ['source' => 'reco-for-woocommerce']);
     $order = wc_get_order($order_id);
@@ -190,14 +236,13 @@ function mosp_send_order_to_external_service($order_id)
             }
             $label = wc_attribute_label($meta->key);
 
-            // Normalize attribute value to string for external API
-            $value = $meta->value;
-            if (is_array($value)) {
-                // Convert arrays to comma-separated list of strings
-                $value = implode(', ', array_map('strval', $value));
-            } elseif (!is_string($value)) {
-                // Cast scalars (int/float/bool/object implementing __toString) to string
-                $value = (string) $value;
+            // Normalize attribute value to string for external API. Complex values
+            // (objects, nested arrays) such as the data stored by product customizer
+            // plugins like Lumise cannot be represented as a string and are skipped.
+            $value = mosp_normalize_attribute_value($meta->value);
+            if ($value === null) {
+                wc_get_logger()->debug("[RecoWoo] Skipping non-scalar attribute '{$meta->key}' on order {$order_id}", ['source' => 'reco-for-woocommerce']);
+                continue;
             }
 
             $attributes[] = [
