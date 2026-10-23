@@ -36,9 +36,12 @@ function reco_render_reviews_list_shortcode($atts)
         return '<!-- Reco reviews: no product found -->';
     }
     $rating_color = get_option('mosp_rating_color', '#000000');
+    $reviews_count = absint(get_option('mosp_default_reviews_count', '10'));
+    $initial = reco_fetch_external_reviews_with_cache(['id' => $common_product_id, 'limit' => $reviews_count])->get_data();
     ob_start();
     ?>
-    <div class="reco-reviews-list-widget" style="margin-top: 5px;--rwoo-brand-color: <?php echo esc_attr($rating_color); ?>;" data-product-id="<?php echo esc_attr($common_product_id); ?>">
+    <div class="reco-reviews-list-widget" style="margin-top: 5px;--rwoo-brand-color: <?php echo esc_attr($rating_color); ?>;" data-product-id="<?php echo esc_attr($common_product_id); ?>"
+         <?php if (array_key_exists('reviews', $initial)) : ?>data-initial="<?php echo esc_attr(wp_json_encode($initial)); ?>"<?php endif; ?>>
         <section class="reco-woo-reviews">
             <div class="review-list"></div>
             <footer class="reco-woo-reviews-footer">
@@ -60,7 +63,7 @@ function reco_render_reviews_list_shortcode($atts)
     
     // Pass translatable strings and settings to JavaScript
     wp_localize_script('reco-reviews-list', 'recoReviewsList', [
-        'defaultReviewsCount' => absint(get_option('mosp_default_reviews_count', '10')),
+        'defaultReviewsCount' => $reviews_count,
         'loadingText' => esc_html__('Loading...', 'reco-for-woocommerce'),
         'showMoreText' => esc_html__('Show more', 'reco-for-woocommerce'),
         'errorLoadingText' => esc_html__('Error loading', 'reco-for-woocommerce'),

@@ -41,10 +41,12 @@ function reco_render_rating_distribution_shortcode($atts)
         return '<!-- Reco ratings widget disabled -->';
     }
     $rating_color = get_option('mosp_rating_color', '#000000');
+    $distribution = reco_fetch_external_rating_distribution_with_cache(['id' => $common_product_id])->get_data();
     ob_start();
     ?>
     <div class="reco-rating-distribution-widget" style="margin-top: 20px;--rwoo-brand-color: <?php echo esc_attr($rating_color); ?>;"
-         data-product-id="<?php echo esc_attr($common_product_id); ?>">
+         data-product-id="<?php echo esc_attr($common_product_id); ?>"
+         <?php if (array_key_exists('meanRating', $distribution)) : ?>data-distribution="<?php echo esc_attr(wp_json_encode($distribution)); ?>"<?php endif; ?>>
         <span class="reco-woo-ratings">...</span>
     </div>
     <?php

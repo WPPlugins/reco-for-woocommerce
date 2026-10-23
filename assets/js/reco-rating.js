@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('.reco-rating-widget[data-product-id]').forEach(widget => {
+    const initWidget = widget => {
+        widget.dataset.recoDone = '1';
         const variant = widget.dataset.styleVariant || 'stars';
         const clickable = widget.dataset.clickable || "1";
         const productId = widget.dataset.productId;
@@ -33,8 +34,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 const meanRating = data.meanRating;
                 const reviewCount = data.reviewCount;
 
-                if (meanRating === null) {
-                    widget.innerHTML = '<!-- No rating data found -->';
+                if (meanRating === null || !reviewCount) {
+                    widget.style.display = 'none';
                     return;
                 }
 
@@ -101,5 +102,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 console.error('Error fetching ratings:', err);
                 widget.innerHTML = '<!-- Error loading ratings -->';
             });
-    });
+    };
+    const initAll = () => document.querySelectorAll('.reco-rating-widget[data-product-id]:not([data-reco-done])').forEach(initWidget);
+    initAll();
+    if (typeof MutationObserver !== 'undefined') {
+        new MutationObserver(initAll).observe(document.body, { childList: true, subtree: true });
+    }
 });

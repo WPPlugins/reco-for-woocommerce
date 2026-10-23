@@ -6,8 +6,9 @@ document.addEventListener('DOMContentLoaded', function () {
         const urlParams = new URLSearchParams(window.location.search);
         const cacheBypass = urlParams.get('reloadCache') !== null && urlParams.get('reloadCache') !== 'false';
         
-        fetch(`/index.php?rest_route=/reco/v1/rating-distribution/${productId}&reloadCache=${cacheBypass}`)
-            .then(res => res.json())
+        (!cacheBypass && widget.dataset.distribution
+            ? Promise.resolve(JSON.parse(widget.dataset.distribution))
+            : fetch(`/index.php?rest_route=/reco/v1/rating-distribution/${productId}&reloadCache=${cacheBypass}`).then(res => res.json()))
             .then(data => {
                 const meanRating = data.meanRating;
                 const reviewCount = data.reviewCount;
@@ -17,8 +18,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 const rating4 = data.rating4;
                 const rating5 = data.rating5;
 
-                if (meanRating === null) {
-                    widget.innerHTML = '<!-- No rating data found -->';
+                if (meanRating === null || !reviewCount) {
+                    widget.style.display = 'none';
                     return;
                 }
                 const fixedRating = meanRating.toFixed(1);

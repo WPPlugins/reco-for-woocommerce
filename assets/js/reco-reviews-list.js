@@ -15,39 +15,43 @@ document.addEventListener('DOMContentLoaded', function () {
         const urlParams = new URLSearchParams(window.location.search);
         const cacheBypass = urlParams.get('reloadCache') !== null && urlParams.get('reloadCache') !== 'false';
 
+        const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+        function render(data) {
+            const reviews = data.reviews || [];
+            total = data.reviewCount || 0;
+            reviews.forEach(review => {
+                const item = document.createElement('article');
+                item.className = 'reco-woo-review';
+                item.innerHTML = `
+                    <div class="reco-woo-rating">
+                        <meter class="reco-woo-sr-only" min="1" max="5" value="${review.fixedRating}">Betyg ${review.fixedRating} av 5</meter>
+                        <div class="reco-woo-mask reco-woo-rating-strip" style="--rating: ${review.starRating};" aria-hidden="true"></div>
+                    </div>
+                    ${review.visible !== false ? escapeHtml(review.text) : ''}
+                    <footer class="reco-woo-review-footer">
+                        <span><strong>${escapeHtml(review.reviewer)}</strong> - ${recoReviewsList.verifiedCustomerText}</span>
+                        <span>${escapeHtml(review.dateCreated)}</span>
+                    </footer>
+                `;
+                list.appendChild(item);
+            });
+
+            if (offset + limit >= total) {
+                moreBtn.style.display = 'none';
+            } else {
+                moreBtn.textContent = recoReviewsList.showMoreText;
+            }
+            loadedSpan.textContent = offset + reviews.length;
+            totalSpan.textContent = total;
+            offset += reviews.length;
+        }
+
         function loadReviews() {
             moreBtn.textContent = recoReviewsList.loadingText;
             fetch(`/index.php?rest_route=/reco/v1/reviews/${productId}&offset=${offset}&limit=${limit}&reloadCache=${cacheBypass}`)
                 .then(res => res.json())
-                .then(data => {
-                    const reviews = data.reviews || [];
-                    total = data.reviewCount || 0;
-                    reviews.forEach(review => {
-                        const item = document.createElement('article');
-                        item.className = 'reco-woo-review';
-                        item.innerHTML = `
-                            <div class="reco-woo-rating">
-                                <meter class="reco-woo-sr-only" min="1" max="5" value="${review.fixedRating}">Betyg ${review.fixedRating} av 5</meter>
-                                <div class="reco-woo-mask reco-woo-rating-strip" style="--rating: ${review.starRating};" aria-hidden="true"></div>
-                            </div>
-                            ${review.visible !== false ? review.text : ''}
-                            <footer class="reco-woo-review-footer">
-                                <span><strong>${review.reviewer}</strong> - ${recoReviewsList.verifiedCustomerText}</span>
-                                <span>${review.dateCreated}</span>
-                            </footer>
-                        `;
-                        list.appendChild(item);
-                    });
-
-                    if (offset + limit >= total) {
-                        moreBtn.style.display = 'none';
-                    } else {
-                        moreBtn.textContent = recoReviewsList.showMoreText;
-                    }
-                    loadedSpan.textContent = offset + reviews.length;
-                    totalSpan.textContent = total;
-                    offset += reviews.length;
-                })
+                .then(render)
                 .catch(err => {
                     console.error('Reco review fetch failed:', err);
                     moreBtn.textContent = recoReviewsList.errorLoadingText;
@@ -55,6 +59,10 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         moreBtn.addEventListener('click', loadReviews);
-        loadReviews(); // initial load
+        if (!cacheBypass && widget.dataset.initial) {
+            render(JSON.parse(widget.dataset.initial));
+        } else {
+            loadReviews();
+        }
     });
 });

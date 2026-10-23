@@ -5,7 +5,7 @@ Tags: woocommerce, reviews, ratings, product reviews, ecommerce
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.9
+Stable tag: 1.0.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -103,6 +103,12 @@ Yes, you can use them in posts, pages, widgets, and templates.
 3. Review tab override with full Reco reviews.
 
 == Changelog ==
+
+= 1.0.10 - 2026-10-24 =
+* The rating distribution and the first page of reviews are now rendered with the product page, so they appear without extra requests. "Show more" still loads further reviews on demand.
+* Products without reviews no longer show empty stars with "0.0 (0)".
+* Rating widgets added to the page later, such as in the mini cart, are now rendered too.
+* Review text and reviewer names are now escaped before display.
 
 = 1.0.9 - 2026-10-23 =
 * Rating widgets in product listings are now rendered with the page instead of making one request per product, which greatly reduces server load on category pages.

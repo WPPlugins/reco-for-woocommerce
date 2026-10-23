@@ -15,8 +15,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 const meanRating = data.meanRating;
                 const reviewCount = data.reviewCount;
 
-                if (meanRating === null) {
-                    widget.innerHTML = '<!-- No rating data found -->';
+                if (meanRating === null || !reviewCount) {
+                    widget.style.display = 'none';
                     return;
                 }
 
