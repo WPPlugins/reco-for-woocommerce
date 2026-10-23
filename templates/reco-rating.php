@@ -46,11 +46,13 @@ function reco_render_rating_shortcode($atts)
         return '<!-- Reco ratings widget disabled -->';
     }
     $rating_color = get_option('mosp_rating_color', '#000000');
+    $rating = reco_get_widget_rating($common_product_id);
     //log product id and atts
     ob_start();
     ?>
     <div class="reco-rating-widget" style="margin-top: 20px; --rwoo-brand-color: <?php echo esc_attr($rating_color); ?>;"
          data-product-id="<?php echo esc_attr($common_product_id); ?>"
+         <?php if ($rating) : ?>data-mean-rating="<?php echo esc_attr($rating['meanRating'] ?? ''); ?>" data-review-count="<?php echo esc_attr($rating['reviewCount']); ?>"<?php endif; ?>
          data-style-variant="<?php echo esc_attr($style_variant); ?>"
          data-clickable="<?php echo esc_attr($clickable); ?>">
         <span class="reco-woo-ratings">...</span>

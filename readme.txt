@@ -5,7 +5,7 @@ Tags: woocommerce, reviews, ratings, product reviews, ecommerce
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.8
+Stable tag: 1.0.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -103,6 +103,15 @@ Yes, you can use them in posts, pages, widgets, and templates.
 3. Review tab override with full Reco reviews.
 
 == Changelog ==
+
+= 1.0.9 - 2026-10-23 =
+* Rating widgets in product listings are now rendered with the page instead of making one request per product, which greatly reduces server load on category pages.
+* Fixed rating and review caching, which was bypassed on every request.
+* After a failed request to Reco, rating fetches pause for a minute so an outage cannot slow down listing pages.
+* Review pagination is now cached per page.
+* Orders are synced to Reco in the background instead of during each order save.
+* Removed verbose debug logging of product meta during order sync.
+* The reviews tab count now uses the configured product grouping.
 
 = 1.0.8 - 2026-09-08 =
 * Fixed a fatal error during checkout when an order item carried non-string meta data (e.g. from product customizer plugins such as Lumise). Such values are now skipped instead of crashing.

@@ -5,8 +5,12 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.reco-rating-small-widget[data-product-id]').forEach(widget => {
         const productId = widget.dataset.productId;
 
-        fetch(`/index.php?rest_route=/reco/v1/rating/${productId}&reloadCache=${cacheBypass}`)
-            .then(res => res.json())
+        (!cacheBypass && widget.dataset.meanRating !== undefined
+            ? Promise.resolve({
+                meanRating: widget.dataset.meanRating === '' ? null : parseFloat(widget.dataset.meanRating),
+                reviewCount: parseInt(widget.dataset.reviewCount, 10),
+            })
+            : fetch(`/index.php?rest_route=/reco/v1/rating/${productId}&reloadCache=${cacheBypass}`).then(res => res.json()))
             .then(data => {
                 const meanRating = data.meanRating;
                 const reviewCount = data.reviewCount;

@@ -3,7 +3,7 @@
  * Plugin Name: Reco For Woocommerce
  * Plugin URI: https://www.reco.se/reco-for-woocommerce
  * Description: Sync WooCommerce orders with external product review service.
- * Version: 1.0.8
+ * Version: 1.0.9
  * Author: Reco Sverige AB
  * Author URI: https://www.reco.se
  * Requires at least: 5.8
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) exit;
 
 define('MOSP_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('RECOWOO_PLUGIN_URL', plugin_dir_url(__FILE__));
-define('RECO_WOO_VERSION', '1.0.8');
+define('RECO_WOO_VERSION', '1.0.9');
 
 require_once MOSP_PLUGIN_DIR . 'includes/settings-page.php';
 require_once MOSP_PLUGIN_DIR . 'includes/order-sync.php';
@@ -78,10 +78,10 @@ add_filter('woocommerce_product_tabs', function ($tabs) {
         return $tabs;
     }
 
-    $product_id = $product->get_id();
+    $common_product_id = reco_get_widget_product_id($product);
     // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public cache parameter, non-critical read-only operation
     $reload_cache = (isset($_GET['reloadCache']) && sanitize_text_field(wp_unslash($_GET['reloadCache'])) === 'true')  ? 'true' : 'false';
-    $review_count = reco_get_external_review_count($product_id, $reload_cache);
+    $review_count = $common_product_id ? reco_get_external_review_count($common_product_id, $reload_cache) : 0;
 
     // translators: %d is the number of reviews.
     $tabs['reviews']['title'] = sprintf(__('Reviews (%d)', 'reco-for-woocommerce'), $review_count);
@@ -317,7 +317,7 @@ add_action('wp_enqueue_scripts', function () {
         'reco-rating',
         plugin_dir_url(__FILE__) . 'assets/js/reco-rating.js',
         [],
-        '1.0.0',
+        RECO_WOO_VERSION,
         true // Load in footer
     );
     // Pass translation strings to JS
@@ -331,7 +331,7 @@ add_action('wp_enqueue_scripts', function () {
         'reco-rating-small',
         plugin_dir_url(__FILE__) . 'assets/js/reco-rating-small.js',
         [],
-        '1.0.0',
+        RECO_WOO_VERSION,
         true // Load in footer
     );
 });

@@ -1,62 +1,85 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+function reco_api_get($product_id, $endpoint, $query = [])
+{
+    if (get_transient('reco_api_down')) {
+        return reco_api_failed();
+    }
+    $api_url = add_query_arg(
+        array_merge(['apiKey' => get_option('mosp_api_key')], $query),
+        'https://api.reco.se/v1/product-review/store/' . get_option('mosp_store_id') . '/product/' . rawurlencode($product_id) . '/' . $endpoint
+    );
+    $started = microtime(true);
+    $response = wp_remote_get($api_url, ['timeout' => 3]);
+    $code = (int) wp_remote_retrieve_response_code($response);
+    if (microtime(true) - $started > 2) {
+        set_transient('reco_api_down', 1, MINUTE_IN_SECONDS);
+    }
+    if (is_wp_error($response) || $code >= 500) {
+        set_transient('reco_api_down', 1, MINUTE_IN_SECONDS);
+        return reco_api_failed();
+    }
+    return $code === 200 ? (json_decode(wp_remote_retrieve_body($response), true) ?: []) : [];
+}
+
+function reco_api_failed()
+{
+    if (!defined('DONOTCACHEPAGE')) {
+        define('DONOTCACHEPAGE', true);
+    }
+    if (!headers_sent()) {
+        nocache_headers();
+        header('cf-edge-cache: no-cache');
+    }
+    return null;
+}
+
 function reco_fetch_external_rating_with_cache($request)
 {
-    $store_id = get_option('mosp_store_id');
-    $api_key = get_option('mosp_api_key');
     $product_id = $request['id'];
     $cache_key = 'reco_rating_' . $product_id;
-    $reload_cache = $request['reloadCache'] ?? false;
+    $reload_cache = filter_var($request['reloadCache'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
     // Try to get from cache
     $cached_data = get_transient($cache_key);
-    if ($cached_data !== false && $reload_cache === false) {
+    if ($cached_data !== false && !$reload_cache) {
         return rest_ensure_response($cached_data);
     }
 
     // No cache — fetch from external service
-    $api_url = 'https://api.reco.se/v1/product-review/store/' . $store_id . '/product/' . $product_id . '/productRating?apiKey='. $api_key;
-    $response = wp_remote_get($api_url);
-    if (is_wp_error($response)) {
+    $data = reco_api_get($product_id, 'productRating');
+    if ($data === null) {
         return new WP_REST_Response(['error' => 'Failed to fetch data'], 500);
     }
-
-    $data = json_decode(wp_remote_retrieve_body($response), true);
 
     $response_data = [
         'meanRating' => $data['meanRating'] ?? null,
         'reviewCount' => $data['reviewCount'] ?? 0,
     ];
 
-    // Cache it for 5 minutes (300 seconds)
-    set_transient($cache_key, $response_data, 5 * MINUTE_IN_SECONDS);
+    set_transient($cache_key, $response_data, HOUR_IN_SECONDS + wp_rand(0, 15 * MINUTE_IN_SECONDS));
 
     return rest_ensure_response($response_data);
 }
 
 function reco_fetch_external_rating_distribution_with_cache($request)
 {
-    $store_id = get_option('mosp_store_id');
-    $api_key = get_option('mosp_api_key');
     $product_id = $request['id'];
-    $reload_cache = $request['reloadCache'] ?? false;
+    $reload_cache = filter_var($request['reloadCache'] ?? false, FILTER_VALIDATE_BOOLEAN);
     $cache_key = 'reco_rating_distribution_' . $product_id;
 
     // Try to get from cache
     $cached_data = get_transient($cache_key);
-    if ($cached_data !== false && $reload_cache === false) {
+    if ($cached_data !== false && !$reload_cache) {
         return rest_ensure_response($cached_data);
     }
 
     // No cache — fetch from external service
-    $api_url = 'https://api.reco.se/v1/product-review/store/' . $store_id . '/product/' . $product_id . '/productRatingDistribution?apiKey='. $api_key;
-    $response = wp_remote_get($api_url);
-    if (is_wp_error($response)) {
+    $data = reco_api_get($product_id, 'productRatingDistribution');
+    if ($data === null) {
         return new WP_REST_Response(['error' => 'Failed to fetch data'], 500);
     }
-
-    $data = json_decode(wp_remote_retrieve_body($response), true);
 
     $response_data = [
         'meanRating' => $data['meanRating'] ?? null,
@@ -68,35 +91,29 @@ function reco_fetch_external_rating_distribution_with_cache($request)
         'rating5' => $data['rating5'] ?? 0,
     ];
 
-    // Cache it for 5 minutes (300 seconds)
-    set_transient($cache_key, $response_data, 5 * MINUTE_IN_SECONDS);
+    set_transient($cache_key, $response_data, HOUR_IN_SECONDS);
 
     return rest_ensure_response($response_data);
 }
 
 function reco_fetch_external_reviews_with_cache($request)
 {
-    $store_id = get_option('mosp_store_id');
-    $api_key = get_option('mosp_api_key');
     $product_id = $request['id'];
-    $offset = $request['offset'] ?? 0;
-    $limit = $request['limit'] ?? 50;
-    $reload_cache = $request['reloadCache'] ?? false;
-    $cache_key = 'reco_reviews_' . $product_id;
+    $offset = max(0, (int) ($request['offset'] ?? 0));
+    $limit = min(50, max(1, (int) ($request['limit'] ?? 50)));
+    $reload_cache = filter_var($request['reloadCache'] ?? false, FILTER_VALIDATE_BOOLEAN);
+    $cache_key = 'reco_reviews_' . $product_id . '_' . $offset . '_' . $limit;
 
     // Try to get from cache
     $cached_data = get_transient($cache_key);
-    if ($cached_data !== false && $reload_cache === false) {
+    if ($cached_data !== false && !$reload_cache) {
         return rest_ensure_response($cached_data);
     }
     // No cache — fetch from external service
-    $api_url = 'https://api.reco.se/v1/product-review/store/' . $store_id . '/product/' . $product_id . '/reviews?apiKey='. $api_key . '&offset=' . $offset . '&limit=' . $limit;
-    $response = wp_remote_get($api_url);
-    if (is_wp_error($response)) {
+    $data = reco_api_get($product_id, 'reviews', ['offset' => $offset, 'limit' => $limit]);
+    if ($data === null) {
         return new WP_REST_Response(['error' => 'Failed to fetch reviews data'], 500);
     }
-
-    $data = json_decode(wp_remote_retrieve_body($response), true);
 
     $reviews_raw = $data['results'] ?? [];
     $total_reviews = $data['total'] ?? 0;
@@ -137,10 +154,11 @@ function reco_fetch_external_reviews_with_cache($request)
     ];
 
     //update product meta with new values from external source
-    reco_sync_ratings_to_wc_meta($product_id, $response_data['meanRating'], $response_data['reviewCount']);
+    if (!empty($data)) {
+        reco_sync_ratings_to_wc_meta($product_id, $response_data['meanRating'], $response_data['reviewCount']);
+    }
 
-    // Cache it for 5 minutes (300 seconds)
-    set_transient($cache_key, $response_data, 5 * MINUTE_IN_SECONDS);
+    set_transient($cache_key, $response_data, HOUR_IN_SECONDS);
 
     return rest_ensure_response($response_data);
 }
@@ -150,36 +168,32 @@ function reco_sync_ratings_to_wc_meta($product_id, $meanRating, $reviewCount) {
     if (!get_option('mosp_display_reviews') && !get_option('mosp_display_ratings')) {
         return;
     }
-    update_post_meta($product_id, '_wc_average_rating', floatval($meanRating));
-    update_post_meta($product_id, '_wc_review_count', intval($reviewCount));
+    reco_update_product_meta_if_changed($product_id, '_wc_average_rating', floatval($meanRating));
+    reco_update_product_meta_if_changed($product_id, '_wc_review_count', intval($reviewCount));
+}
+
+function reco_update_product_meta_if_changed($product_id, $meta_key, $value) {
+    if (!ctype_digit((string) $product_id) || !in_array(get_post_type((int) $product_id), ['product', 'product_variation'], true)) {
+        return;
+    }
+    if (get_post_meta($product_id, $meta_key, true) !== (string) $value) {
+        update_post_meta($product_id, $meta_key, $value);
+    }
 }
 
 function reco_get_external_review_count($product_id, $reload_cache) {
-    $store_id = get_option('mosp_store_id');
-    $api_key = get_option('mosp_api_key');
-    $cache_key = 'reco_review_count_' . $product_id;
-    $cached = get_transient($cache_key);
-    if ($cached !== false && $reload_cache === false) {
-        return $cached;
-    }
-    $api_url = 'https://api.reco.se/v1/product-review/store/' . $store_id . '/product/' . $product_id . '/productRating?apiKey='. $api_key;
-    $response = wp_remote_get($api_url);
-
-    if (is_wp_error($response)) {
+    $data = reco_fetch_external_rating_with_cache(['id' => $product_id, 'reloadCache' => $reload_cache])->get_data();
+    if (!array_key_exists('reviewCount', $data)) {
         return 0;
     }
 
-    $data = json_decode(wp_remote_retrieve_body($response), true);
-    $count = $data['reviewCount'] ?? 0;
-
     // update product meta with new values from external source
     // Only sync if at least one Reco UI display option is enabled
-    if (get_option('mosp_display_reviews') || get_option('mosp_display_ratings')) {
-        update_post_meta($product_id, '_wc_review_count', intval($count));
+    if (isset($data['meanRating']) && (get_option('mosp_display_reviews') || get_option('mosp_display_ratings'))) {
+        reco_update_product_meta_if_changed($product_id, '_wc_review_count', intval($data['reviewCount']));
     }
 
-    set_transient($cache_key, $count, 5 * MINUTE_IN_SECONDS);
-    return $count;
+    return $data['reviewCount'];
 }
 
 function mosp_notify_external_service_about_settings()

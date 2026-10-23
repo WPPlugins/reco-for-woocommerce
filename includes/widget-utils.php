@@ -57,4 +57,10 @@ function reco_get_widget_product_id($product)
             // If no valid option is set, treat as parent_id (strict, no fallback)
             return $parent_id > 0 ? $parent_id : false;
     }
-} 
+}
+
+function reco_get_widget_rating($common_product_id)
+{
+    $data = reco_fetch_external_rating_with_cache(['id' => $common_product_id])->get_data();
+    return array_key_exists('meanRating', $data) ? $data : null;
+}

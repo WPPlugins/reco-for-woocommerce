@@ -1,17 +1,39 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-add_action('woocommerce_new_order', 'mosp_send_order_to_external_service');
-add_action('woocommerce_update_order', 'mosp_send_order_to_external_service');
+add_action('woocommerce_new_order', 'mosp_queue_order_sync', 10, 2);
+add_action('woocommerce_update_order', 'mosp_queue_order_sync', 10, 2);
 add_action('reco_sync_order_background', 'mosp_send_order_to_external_service');
+
+function mosp_queue_order_sync($order_id, $order = null)
+{
+    if ($order && $order->get_status() === 'checkout-draft') {
+        return;
+    }
+    if (!function_exists('as_enqueue_async_action')) {
+        mosp_send_order_to_external_service($order_id);
+        return;
+    }
+    $args = ['order_id' => $order_id];
+    $pending = as_get_scheduled_actions([
+        'hook' => 'reco_sync_order_background',
+        'args' => $args,
+        'group' => 'reco-order-sync',
+        'status' => ActionScheduler_Store::STATUS_PENDING,
+        'per_page' => 1,
+    ], 'ids');
+    if (empty($pending)) {
+        as_enqueue_async_action('reco_sync_order_background', $args, 'reco-order-sync');
+    }
+}
 
 function mosp_get_order_language($order_id, $country)
 {
     $lang_option = get_option('mosp_invite_language', 'auto_site_lang');
     if ($lang_option === 'auto_site_lang') {
-        $lang = get_post_meta($order_id, 'wpml_language', true)
-                ?? get_post_meta($order_id, '_language_code', true)
-                ?? (function_exists('pll_get_post_language') ? pll_get_post_language($order_id) : null);
+        $order = wc_get_order($order_id);
+        $lang = ($order ? ($order->get_meta('wpml_language') ?: $order->get_meta('_language_code')) : '')
+                ?: (function_exists('pll_get_post_language') ? pll_get_post_language($order_id) : null);
         // Fallback to default site language (strip region, e.g., 'en_US' => 'en')
         if (!$lang) {
             $default_locale = get_locale(); // e.g., 'en_US'
@@ -49,18 +71,7 @@ function mosp_get_product_meta_value($product, $meta_key)
             return $product->get_height();
         default:
             // For non-internal meta keys, use the standard get_meta method
-            $meta_value = $product->get_meta($meta_key);
-            
-            // Debug logging: show all available meta data for this product
-            $all_meta = $product->get_meta_data();
-            $meta_keys = [];
-            foreach ($all_meta as $meta_obj) {
-                $meta_keys[] = $meta_obj->get_data()['key'] . ' => ' . (mosp_normalize_attribute_value($meta_obj->get_data()['value']) ?? '[complex value]');
-            }
-            $meta_value_for_log = mosp_normalize_attribute_value($meta_value) ?? '[complex value]';
-            wc_get_logger()->info("Product {$product->get_id()} - Requested meta key: '{$meta_key}', Value: '{$meta_value_for_log}'. All available meta: " . implode(', ', $meta_keys), ['source' => 'reco-for-woocommerce']);
-            
-            return $meta_value;
+            return $product->get_meta($meta_key);
     }
 }
 
@@ -171,8 +182,7 @@ function mosp_normalize_attribute_value($value)
 
 function mosp_send_order_to_external_service($order_id)
 {
-    // Runs synchronously on woocommerce_new_order / woocommerce_update_order, i.e. inside
-    // the customer's checkout request. A failure here must never abort the checkout.
+    // A failure here must never abort the checkout.
     try {
         mosp_build_and_send_order($order_id);
     } catch (Throwable $e) {
