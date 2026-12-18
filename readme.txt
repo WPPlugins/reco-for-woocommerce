@@ -3,9 +3,9 @@ Contributors: recotrust
 Donate link: https://www.reco.se
 Tags: woocommerce, reviews, ratings, product reviews, ecommerce
 Requires at least: 5.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.10
+Stable tag: 1.0.13
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -103,6 +103,22 @@ Yes, you can use them in posts, pages, widgets, and templates.
 3. Review tab override with full Reco reviews.
 
 == Changelog ==
+
+= 1.0.13 - 2026-12-18 =
+* "Automatic from billing country" now picks the invite language for Denmark, Norway, Finland, Germany, Austria, the Netherlands, Belgium (Dutch), France, Italy, Spain and Portugal, not only Sweden. Other countries get English.
+* A fixed invite language is always used as chosen. Before, orders billed to Sweden got Swedish even when English was chosen.
+* All supported invite languages can be chosen as a fixed language.
+
+= 1.0.12 - 2026-12-17 =
+* Orders now send the name of a chosen product attribute value, such as "L", where they used to send its slug, such as "l".
+
+= 1.0.11 - 2026-12-16 =
+* Orders now include the product's categories, so Reco can ask review questions that fit the product, such as how the size was.
+* Reviews show the reviewer's height, the size they bought and how they found the size, when the reviewer answered those questions.
+* The rating summary shows how reviewers found the size. It can be hidden under Appearance with "Hide size summary".
+* The text of a review you have hidden is no longer sent to the browser or included in the product's structured data.
+* "Show more" only fetches pages of reviews that exist.
+* Ratings are now counted for your store only. Products whose id is also used by another store connected to Reco can show a lower review count than before.
 
 = 1.0.10 - 2026-10-24 =
 * The rating distribution and the first page of reviews are now rendered with the product page, so they appear without extra requests. "Show more" still loads further reviews on demand.

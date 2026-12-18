@@ -63,7 +63,14 @@ function reco_render_rating_distribution_shortcode($atts)
     wp_localize_script('reco-rating-distribution', 'recoRatingDistribution', [
         'reviewsText' => esc_html__('reviews', 'reco-for-woocommerce'),
         'showDistributionText' => esc_html__('Show rating distribution', 'reco-for-woocommerce'),
-        'hideDistributionText' => esc_html__('Hide rating distribution', 'reco-for-woocommerce')
+        'hideDistributionText' => esc_html__('Hide rating distribution', 'reco-for-woocommerce'),
+        'showSizeSummary' => !get_option('mosp_hide_size_summary'),
+        'sizeText' => esc_html__('Size', 'reco-for-woocommerce'),
+        'sizeLabels' => [
+            'small' => esc_html__('Runs small', 'reco-for-woocommerce'),
+            'as_expected' => esc_html__('As expected', 'reco-for-woocommerce'),
+            'large' => esc_html__('Runs large', 'reco-for-woocommerce'),
+        ]
     ]);
     
     return ob_get_clean();

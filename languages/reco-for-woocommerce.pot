@@ -148,10 +148,10 @@ msgstr ""
 msgid "Always Swedish"
 msgstr ""
 
-msgid "Automatic from billing country means Swedish will be used when the billing country is Sweden; otherwise, English will be used."
+msgid "Automatic from billing country uses the language of the customer's billing country (the shipping country if the order has no billing country). English is used for countries without a supported language."
 msgstr ""
 
-msgid "Automatic from site language means Swedish will be used when language is Swedish; otherwise, English will be used."
+msgid "Automatic from site language uses the language the order was placed in, or the site language. English is used if that language is not supported."
 msgstr ""
 
 msgid "Product Grouping Method"
@@ -284,4 +284,40 @@ msgid "Failed to update review visibility: "
 msgstr ""
 
 msgid "Failed to update review visibility: Could not connect to server"
+msgstr ""
+
+msgid "Hide size summary"
+msgstr ""
+
+msgid "Hides the summary of how reviewers found the size. The size line on each review is still shown."
+msgstr ""
+
+msgid "Size"
+msgstr ""
+
+msgid "Runs small"
+msgstr ""
+
+msgid "As expected"
+msgstr ""
+
+msgid "Runs large"
+msgstr ""
+
+msgid "Bought size %s"
+msgstr ""
+
+msgid "Under 160 cm"
+msgstr ""
+
+msgid "160–169 cm"
+msgstr ""
+
+msgid "170–179 cm"
+msgstr ""
+
+msgid "180–189 cm"
+msgstr ""
+
+msgid "190+ cm"
 msgstr ""

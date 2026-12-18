@@ -1,3 +1,22 @@
+function recoEscapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function recoReviewAnswersHtml(review, texts) {
+    if (review.visible === false) {
+        return '';
+    }
+    const own = (labels, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(labels || {}, key) ? labels[key] : null;
+    const parts = [
+        own(texts.heightLabels, review.height),
+        typeof review.purchasedSize === 'string' && review.purchasedSize && typeof texts.boughtSizeText === 'string'
+            ? texts.boughtSizeText.replace('%s', () => recoEscapeHtml(review.purchasedSize))
+            : null,
+        own(texts.sizeLabels, review.sizeAnswer),
+    ].filter(Boolean);
+    return parts.length ? `<div class="reco-woo-review-answers">${parts.join(' · ')}</div>` : '';
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     const widgets = document.querySelectorAll('.reco-reviews-list-widget');
     
@@ -15,7 +34,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const urlParams = new URLSearchParams(window.location.search);
         const cacheBypass = urlParams.get('reloadCache') !== null && urlParams.get('reloadCache') !== 'false';
 
-        const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const escapeHtml = recoEscapeHtml;
 
         function render(data) {
             const reviews = data.reviews || [];
@@ -29,6 +48,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         <div class="reco-woo-mask reco-woo-rating-strip" style="--rating: ${review.starRating};" aria-hidden="true"></div>
                     </div>
                     ${review.visible !== false ? escapeHtml(review.text) : ''}
+                    ${recoReviewAnswersHtml(review, recoReviewsList)}
                     <footer class="reco-woo-review-footer">
                         <span><strong>${escapeHtml(review.reviewer)}</strong> - ${recoReviewsList.verifiedCustomerText}</span>
                         <span>${escapeHtml(review.dateCreated)}</span>

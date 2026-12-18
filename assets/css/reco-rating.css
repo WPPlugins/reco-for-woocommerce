@@ -89,7 +89,25 @@
     color: #808080;
 }
 
+.reco-woo-size-summary {
+    padding: 8px 0 16px;
+    color: #000;
+}
+
+.reco-woo-size-summary .reco-woo-distribution-row {
+    grid-template-columns: minmax(130px, auto) 1fr 48px;
+    column-gap: 12px;
+}
+
+.reco-woo-size-summary .reco-woo-distribution-row span:nth-child(1) {
+    font-weight: normal;
+}
+
 /* ---- Reviews */
+.reco-woo-review .reco-woo-review-answers {
+    color: #808080;
+}
+
 .reco-woo-reviews {}
 
 .reco-woo-review {

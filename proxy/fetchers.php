@@ -1,14 +1,14 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-function reco_api_get($product_id, $endpoint, $query = [])
+function reco_api_get($product_id, $endpoint, $query = [], $version = 'v1')
 {
     if (get_transient('reco_api_down')) {
         return reco_api_failed();
     }
     $api_url = add_query_arg(
         array_merge(['apiKey' => get_option('mosp_api_key')], $query),
-        'https://api.reco.se/v1/product-review/store/' . get_option('mosp_store_id') . '/product/' . rawurlencode($product_id) . '/' . $endpoint
+        'https://api.reco.se/' . $version . '/product-review/store/' . get_option('mosp_store_id') . '/product/' . rawurlencode($product_id) . '/' . $endpoint
     );
     $started = microtime(true);
     $response = wp_remote_get($api_url, ['timeout' => 3]);
@@ -48,7 +48,7 @@ function reco_fetch_external_rating_with_cache($request)
     }
 
     // No cache — fetch from external service
-    $data = reco_api_get($product_id, 'productRating');
+    $data = reco_api_get($product_id, 'productRating', [], 'v2');
     if ($data === null) {
         return new WP_REST_Response(['error' => 'Failed to fetch data'], 500);
     }
@@ -76,7 +76,7 @@ function reco_fetch_external_rating_distribution_with_cache($request)
     }
 
     // No cache — fetch from external service
-    $data = reco_api_get($product_id, 'productRatingDistribution');
+    $data = reco_api_get($product_id, 'productRatingDistribution', [], 'v2');
     if ($data === null) {
         return new WP_REST_Response(['error' => 'Failed to fetch data'], 500);
     }
@@ -89,6 +89,7 @@ function reco_fetch_external_rating_distribution_with_cache($request)
         'rating3' => $data['rating3'] ?? 0,
         'rating4' => $data['rating4'] ?? 0,
         'rating5' => $data['rating5'] ?? 0,
+        'sizeSummary' => reco_size_summary($data),
     ];
 
     set_transient($cache_key, $response_data, HOUR_IN_SECONDS);
@@ -103,6 +104,12 @@ function reco_fetch_external_reviews_with_cache($request)
     $limit = min(50, max(1, (int) ($request['limit'] ?? 50)));
     $reload_cache = filter_var($request['reloadCache'] ?? false, FILTER_VALIDATE_BOOLEAN);
     $cache_key = 'reco_reviews_' . $product_id . '_' . $offset . '_' . $limit;
+    $total_key = 'reco_reviews_total_' . $product_id;
+    $known_total = get_transient($total_key);
+
+    if (!reco_reviews_page_exists($offset, $limit, $known_total)) {
+        return rest_ensure_response(['meanRating' => null, 'reviewCount' => (int) $known_total, 'reviews' => []]);
+    }
 
     // Try to get from cache
     $cached_data = get_transient($cache_key);
@@ -136,9 +143,9 @@ function reco_fetch_external_reviews_with_cache($request)
             $formatted_date = $formatter->format($date);
         }
 
-        return [
+        return reco_review_answer_fields($review) + [
             'reviewer'     => $review['reviewerName'] ?? 'Anonymous',
-            'text'         => $review['reviewText'] ?? '',
+            'text'         => reco_review_text($review),
             'grade'        => $grade,
             'fixedRating'  => $grade !== null ? number_format($grade, 1) : null, // like .toFixed(1)
             'starRating'   => $grade !== null ? round($grade * 2) / 2 : null,     // round to nearest 0.5
@@ -158,9 +165,50 @@ function reco_fetch_external_reviews_with_cache($request)
         reco_sync_ratings_to_wc_meta($product_id, $response_data['meanRating'], $response_data['reviewCount']);
     }
 
-    set_transient($cache_key, $response_data, HOUR_IN_SECONDS);
+    set_transient($total_key, (int) $total_reviews, HOUR_IN_SECONDS);
+    if ($offset === 0 || !empty($reviews)) {
+        set_transient($cache_key, $response_data, HOUR_IN_SECONDS);
+    }
 
     return rest_ensure_response($response_data);
+}
+
+function reco_reviews_page_exists($offset, $limit, $known_total)
+{
+    return $offset % $limit === 0 && ($offset === 0 || $known_total === false || $offset < (int) $known_total);
+}
+
+function reco_review_text($review)
+{
+    return ($review['visible'] ?? true) !== false && is_string($review['reviewText'] ?? null) ? $review['reviewText'] : '';
+}
+
+function reco_size_summary($distribution)
+{
+    $size = $distribution['answerSummary']['size'] ?? null;
+    if (!is_array($size)) {
+        return null;
+    }
+    $summary = [];
+    foreach (['small', 'as_expected', 'large'] as $answer) {
+        $summary[$answer] = max(0, (int) ($size[$answer] ?? 0));
+    }
+    return array_sum($summary) > 0 ? $summary : null;
+}
+
+function reco_review_answer_fields($review)
+{
+    $visible = ($review['visible'] ?? true) !== false;
+    $answers = $visible && is_array($review['answers'] ?? null) ? $review['answers'] : [];
+    $size = $answers['size'] ?? null;
+    $height = $answers['height'] ?? null;
+    $purchased_size = $visible && is_string($review['purchasedSize'] ?? null) ? trim($review['purchasedSize']) : '';
+
+    return [
+        'sizeAnswer'    => in_array($size, ['small', 'as_expected', 'large'], true) ? $size : null,
+        'height'        => in_array($height, ['under_160', '160_169', '170_179', '180_189', '190_plus'], true) ? $height : null,
+        'purchasedSize' => $purchased_size !== '' ? $purchased_size : null,
+    ];
 }
 
 function reco_sync_ratings_to_wc_meta($product_id, $meanRating, $reviewCount) {

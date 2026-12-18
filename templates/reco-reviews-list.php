@@ -67,7 +67,21 @@ function reco_render_reviews_list_shortcode($atts)
         'loadingText' => esc_html__('Loading...', 'reco-for-woocommerce'),
         'showMoreText' => esc_html__('Show more', 'reco-for-woocommerce'),
         'errorLoadingText' => esc_html__('Error loading', 'reco-for-woocommerce'),
-        'verifiedCustomerText' => esc_html__('Verified customer', 'reco-for-woocommerce')
+        'verifiedCustomerText' => esc_html__('Verified customer', 'reco-for-woocommerce'),
+        /* translators: %s: the size the reviewer bought, for example L */
+        'boughtSizeText' => esc_html__('Bought size %s', 'reco-for-woocommerce'),
+        'sizeLabels' => [
+            'small' => esc_html__('Runs small', 'reco-for-woocommerce'),
+            'as_expected' => esc_html__('As expected', 'reco-for-woocommerce'),
+            'large' => esc_html__('Runs large', 'reco-for-woocommerce'),
+        ],
+        'heightLabels' => [
+            'under_160' => esc_html__('Under 160 cm', 'reco-for-woocommerce'),
+            '160_169' => esc_html__('160–169 cm', 'reco-for-woocommerce'),
+            '170_179' => esc_html__('170–179 cm', 'reco-for-woocommerce'),
+            '180_189' => esc_html__('180–189 cm', 'reco-for-woocommerce'),
+            '190_plus' => esc_html__('190+ cm', 'reco-for-woocommerce'),
+        ]
     ]);
     
     return ob_get_clean();

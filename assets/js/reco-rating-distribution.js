@@ -1,3 +1,24 @@
+function recoSizeSummaryHtml(summary, texts) {
+    if (!texts.showSizeSummary || !summary || Array.isArray(summary)) {
+        return '';
+    }
+    const answers = ['small', 'as_expected', 'large'];
+    const count = answer => Math.max(0, parseInt(summary[answer], 10) || 0);
+    const total = answers.reduce((sum, answer) => sum + count(answer), 0);
+    if (!total) {
+        return '';
+    }
+    return `
+                        <div class="reco-woo-size-summary">
+                            <strong>${texts.sizeText}</strong>
+                            ${answers.map(answer => `<div class="reco-woo-distribution-row" style="--value: ${count(answer) / total};">
+                                <span>${texts.sizeLabels[answer]}</span>
+                                <span></span>
+                                <span>${count(answer)}</span>
+                            </div>`).join('')}
+                        </div>`;
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     const widgets = document.querySelectorAll('.reco-rating-distribution-widget');
     
@@ -34,6 +55,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             <span class="reco-woo-rating-primary">${fixedRating}</span>
                             <span>${reviewCount} ${recoRatingDistribution.reviewsText}</span>
                         </div>
+                        ${recoSizeSummaryHtml(data.sizeSummary, recoRatingDistribution)}
 
                         <details class="reco-woo-accordion">
                             <summary>

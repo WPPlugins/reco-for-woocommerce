@@ -27,24 +27,40 @@ function mosp_queue_order_sync($order_id, $order = null)
     }
 }
 
+function mosp_invite_languages()
+{
+    return [
+        'en' => 'English', 'sv' => 'Swedish', 'da' => 'Danish', 'no' => 'Norwegian', 'fi' => 'Finnish', 'de' => 'German',
+        'nl' => 'Dutch', 'fr' => 'French', 'it' => 'Italian', 'es' => 'Spanish', 'pt' => 'Portuguese',
+    ];
+}
+
+function mosp_language_for_country($country)
+{
+    $languages = [
+        'SE' => 'sv', 'DK' => 'da', 'NO' => 'no', 'FI' => 'fi', 'DE' => 'de', 'AT' => 'de',
+        'NL' => 'nl', 'BE' => 'nl', 'FR' => 'fr', 'IT' => 'it', 'ES' => 'es', 'PT' => 'pt',
+    ];
+    return $languages[strtoupper((string) $country)] ?? 'en';
+}
+
 function mosp_get_order_language($order_id, $country)
 {
     $lang_option = get_option('mosp_invite_language', 'auto_site_lang');
     if ($lang_option === 'auto_site_lang') {
         $order = wc_get_order($order_id);
         $lang = ($order ? ($order->get_meta('wpml_language') ?: $order->get_meta('_language_code')) : '')
-                ?: (function_exists('pll_get_post_language') ? pll_get_post_language($order_id) : null);
-        // Fallback to default site language (strip region, e.g., 'en_US' => 'en')
-        if (!$lang) {
-            $default_locale = get_locale(); // e.g., 'en_US'
-            $lang = substr($default_locale, 0, 2);
-        }
-        return strtolower($lang); // Always return lowercase 2-letter code
-    } else if ($lang_option === 'sv' || strtolower($country) === 'se') {
-        return 'sv';
+                ?: (function_exists('pll_get_post_language') ? pll_get_post_language($order_id) : null)
+                ?: get_locale();
+        $lang = strtolower(substr($lang, 0, 2));
+        $lang = ['nb' => 'no', 'nn' => 'no', 'se' => 'sv'][$lang] ?? $lang;
+    } else if ($lang_option === 'auto_billing_country') {
+        $lang = mosp_language_for_country($country);
     } else {
-        return 'en';
+        $lang = $lang_option;
     }
+    // Reco rejects an order whose language it does not know.
+    return isset(mosp_invite_languages()[$lang]) ? $lang : 'en';
 }
 
 function mosp_get_product_meta_value($product, $meta_key)
@@ -149,6 +165,36 @@ function mosp_get_common_product_id($product)
     }
 }
 
+function mosp_get_product_categories($product)
+{
+    $term_ids = wc_get_product_term_ids($product->get_parent_id() ?: $product->get_id(), 'product_cat');
+    foreach ($term_ids as $term_id) {
+        $term_ids = array_merge($term_ids, get_ancestors($term_id, 'product_cat', 'taxonomy'));
+    }
+
+    $categories = [];
+    foreach (array_unique($term_ids) as $term_id) {
+        $term = get_term($term_id, 'product_cat');
+        if ($term && !is_wp_error($term)) {
+            $categories[] = [
+                'id' => (string) $term->term_id,
+                'name' => html_entity_decode($term->name, ENT_QUOTES, 'UTF-8'),
+            ];
+        }
+    }
+    return $categories;
+}
+
+function mosp_attribute_display_value($key, $value)
+{
+    $taxonomy = rawurldecode((string) $key);
+    if (!is_string($value) || strpos($taxonomy, 'pa_') !== 0 || !taxonomy_exists($taxonomy)) {
+        return $value;
+    }
+    $term = get_term_by('slug', $value, $taxonomy);
+    return $term instanceof WP_Term ? html_entity_decode($term->name, ENT_QUOTES, 'UTF-8') : $value;
+}
+
 /**
  * Convert an order item meta value into a plain string for the Reco API.
  *
@@ -249,7 +295,7 @@ function mosp_build_and_send_order($order_id)
             // Normalize attribute value to string for external API. Complex values
             // (objects, nested arrays) such as the data stored by product customizer
             // plugins like Lumise cannot be represented as a string and are skipped.
-            $value = mosp_normalize_attribute_value($meta->value);
+            $value = mosp_normalize_attribute_value(mosp_attribute_display_value($meta->key, $meta->value));
             if ($value === null) {
                 wc_get_logger()->debug("[RecoWoo] Skipping non-scalar attribute '{$meta->key}' on order {$order_id}", ['source' => 'reco-for-woocommerce']);
                 continue;
@@ -274,6 +320,7 @@ function mosp_build_and_send_order($order_id)
             'gtin' => $gtin_value,
             'productUrl' => $product ? $product->get_permalink() : null,
             'attributes' => $attributes,
+            'categories' => mosp_get_product_categories($product),
         ];
     }
     $country = $order->get_billing_country();
@@ -297,7 +344,7 @@ function mosp_build_and_send_order($order_id)
         'dateCreated' => $order->get_date_created() ? $order->get_date_created()->date('c') : null,
         'dateModified' => $order->get_date_modified() ? $order->get_date_modified()->date('c') : null,
         'customerId' => $order->get_billing_email(),
-        'lang' => mosp_get_order_language($order_id, $country),
+        'lang' => mosp_get_order_language($order_id, $country ?: $order->get_shipping_country()),
         'lineItems' => $products,
         'storeId' => $store_id,
         'billing' => $billing

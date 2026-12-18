@@ -78,6 +78,9 @@ function mosp_register_settings()
     register_setting('mosp_appearance_group', 'mosp_default_reviews_count', [
         'sanitize_callback' => 'absint'
     ]);
+    register_setting('mosp_appearance_group', 'mosp_hide_size_summary', [
+        'sanitize_callback' => 'absint'
+    ]);
 }
 
 add_action('admin_init', 'mosp_register_settings');
@@ -251,11 +254,12 @@ function mosp_options_page()
                             <select name="mosp_invite_language" id="mosp_invite_language">
                                 <option value="auto_site_lang" <?php selected(get_option('mosp_invite_language'), 'auto_site_lang'); ?>><?php esc_html_e('Automatic from site language', 'reco-for-woocommerce'); ?></option>
                                 <option value="auto_billing_country" <?php selected(get_option('mosp_invite_language'), 'auto_billing_country'); ?>><?php esc_html_e('Automatic from billing country', 'reco-for-woocommerce'); ?></option>
-                                <option value="en" <?php selected(get_option('mosp_invite_language'), 'en'); ?>><?php esc_html_e('Always English', 'reco-for-woocommerce'); ?></option>
-                                <option value="sv" <?php selected(get_option('mosp_invite_language'), 'sv'); ?>><?php esc_html_e('Always Swedish', 'reco-for-woocommerce'); ?></option>
+                                <?php foreach (mosp_invite_languages() as $mosp_lang_code => $mosp_lang_name): ?>
+                                    <option value="<?php echo esc_attr($mosp_lang_code); ?>" <?php selected(get_option('mosp_invite_language'), $mosp_lang_code); ?>><?php echo esc_html($mosp_lang_name); ?></option>
+                                <?php endforeach; ?>
                             </select>
-                            <p class="description"><?php esc_html_e('Automatic from billing country means Swedish will be used when the billing country is Sweden; otherwise, English will be used.', 'reco-for-woocommerce'); ?></p>
-                            <p class="description"><?php esc_html_e('Automatic from site language means Swedish will be used when language is Swedish; otherwise, English will be used.', 'reco-for-woocommerce'); ?></p>
+                            <p class="description"><?php esc_html_e('Automatic from billing country uses the language of the customer\'s billing country (the shipping country if the order has no billing country). English is used for countries without a supported language.', 'reco-for-woocommerce'); ?></p>
+                            <p class="description"><?php esc_html_e('Automatic from site language uses the language the order was placed in, or the site language. English is used if that language is not supported.', 'reco-for-woocommerce'); ?></p>
                         </td>
                     </tr>
                     <tr>
@@ -378,6 +382,13 @@ function mosp_options_page()
                     <tr>
                         <th scope="row"><?php esc_html_e('Display reviews', 'reco-for-woocommerce'); ?></th>
                         <td><input type="checkbox" name="mosp_display_reviews" value="1" <?php checked(get_option('mosp_display_reviews'), '1'); ?> /></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><?php esc_html_e('Hide size summary', 'reco-for-woocommerce'); ?></th>
+                        <td>
+                            <input type="checkbox" name="mosp_hide_size_summary" value="1" <?php checked(get_option('mosp_hide_size_summary'), '1'); ?> />
+                            <p class="description"><?php esc_html_e('Hides the summary of how reviewers found the size. The size line on each review is still shown.', 'reco-for-woocommerce'); ?></p>
+                        </td>
                     </tr>
                     <tr>
                         <th scope="row"><label for="mosp_rating_color"><?php esc_html_e('Rating Star Color', 'reco-for-woocommerce'); ?></label></th>

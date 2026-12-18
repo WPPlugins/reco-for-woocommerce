@@ -150,11 +150,11 @@ msgstr "Alltid engelska"
 msgid "Always Swedish"
 msgstr "Alltid svenska"
 
-msgid "Automatic from billing country means Swedish will be used when the billing country is Sweden; otherwise, English will be used."
-msgstr "Automatiskt från faktureringsland betyder att svenska kommer att användas när faktureringslandet är Sverige; annars kommer engelska att användas."
+msgid "Automatic from billing country uses the language of the customer's billing country (the shipping country if the order has no billing country). English is used for countries without a supported language."
+msgstr "Automatiskt från faktureringsland använder språket i kundens faktureringsland (leveranslandet om ordern saknar faktureringsland). Engelska används för länder utan ett språk som stöds."
 
-msgid "Automatic from site language means Swedish will be used when language is Swedish; otherwise, English will be used."
-msgstr "Automatiskt från webbplatsens språk betyder att svenska kommer att användas när språket är svenska; annars kommer engelska att användas."
+msgid "Automatic from site language uses the language the order was placed in, or the site language. English is used if that language is not supported."
+msgstr "Automatiskt från webbplatsens språk använder språket som ordern lades på, annars webbplatsens språk. Engelska används om språket inte stöds."
 
 msgid "Product Grouping Method"
 msgstr "Metod för produktgruppering"
@@ -293,3 +293,39 @@ msgstr "Verifierad kund"
 
 msgid "The customer relationships are verified by the fact that they have completed a full purchase, after which they were invited to leave a review of the product."
 msgstr "Kundrelationerna är verifierade genom att de genomfört ett komplett köp, varpå de blivit inbjudna att lämna ett omdöme om produkten."
+
+msgid "Hide size summary"
+msgstr "Dölj storlekssammanfattningen"
+
+msgid "Hides the summary of how reviewers found the size. The size line on each review is still shown."
+msgstr "Döljer sammanfattningen av hur kunderna upplevde storleken. Raden om storlek på varje omdöme visas fortfarande."
+
+msgid "Size"
+msgstr "Storlek"
+
+msgid "Runs small"
+msgstr "Liten i storleken"
+
+msgid "As expected"
+msgstr "Som förväntat"
+
+msgid "Runs large"
+msgstr "Stor i storleken"
+
+msgid "Bought size %s"
+msgstr "Köpte storlek %s"
+
+msgid "Under 160 cm"
+msgstr "Under 160 cm"
+
+msgid "160–169 cm"
+msgstr "160–169 cm"
+
+msgid "170–179 cm"
+msgstr "170–179 cm"
+
+msgid "180–189 cm"
+msgstr "180–189 cm"
+
+msgid "190+ cm"
+msgstr "190+ cm"
